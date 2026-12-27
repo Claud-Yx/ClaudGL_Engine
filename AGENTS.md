@@ -136,6 +136,10 @@ lists, with default choices for the lesson's decisions where it has any.
   `Init`, `GetAssetRoot`, `GetAssetPath`, `ReadText`, `ReadBinary` in `Engine/Core/FileSystem.h`)
 - [ ] 2-1 OpenGL as a state machine (handout v2, written 2026-11-18. Names in it are examples:
   `cbGLDebugMessage`, a wrap list in `Docs/WrapList.md`)
+- [ ] 2-2 First triangle (handout v1, written 2026-12-27 ahead of time, before the code reached it. GL behaviour is
+  stated from the 4.6 core spec and `glad.h`, not checked by a build. Shader sources are string literals; files and
+  uniforms stay in 2-4. Ten missions, the last one adds a per-vertex color attribute. Names in it are examples:
+  `CompileShader`, `LinkProgram`, `g_triangle_vao`)
 - [ ] **Next**: 1-5 with handout v4. Write the bodies yourself. Variable and function names may differ
   from the handouts and the first pass on purpose (renaming is a way to avoid just typing out the
   handout), so do not flag such differences; map the names when reading a later handout. So far:
