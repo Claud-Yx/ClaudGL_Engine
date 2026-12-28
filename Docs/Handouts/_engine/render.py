@@ -2,7 +2,8 @@
 
 Usage: python render.py <in.html> <out.pdf>
 
-No extra packages are needed: the installed browser does the printing. Page
+The installed browser does the printing. Bookmarks are added afterwards by
+outline.py, which needs PyMuPDF; without it the PDF has no bookmarks. Page
 footers and page numbers come from CSS @page margin boxes (Chromium 131+).
 Set HANDOUT_BROWSER to force a specific browser executable.
 """
@@ -13,6 +14,9 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from outline import add_outline  # noqa: E402
 
 CANDIDATES = [
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -64,6 +68,9 @@ def render(html_path, pdf_path) -> int:
 
     if not pdf_path.exists():
         raise SystemExit(f"PDF was not written.\n{result.stderr[-2000:]}")
+
+    if add_outline(pdf_path) < 0:
+        print("PyMuPDF is not installed: the PDF was written without bookmarks.")
 
     try:
         os.replace(pdf_path, target)
