@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Only UI-independent files are included and tested, so this also runs outside Windows. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <Import Project="../LogViewer/Shared.props" />
+
+  <ItemGroup>
+    <Compile Include="../LogViewer/SourceIndex.cs;../LogViewer/CodeEditor.cs;../LogViewer/ShellRegistration.cs" LinkBase="LogViewer" />
+    <Compile Include="../LogViewer.Cli/DigestOptions.cs;../LogViewer.Cli/Digest.cs" LinkBase="LogViewer.Cli" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+</Project>

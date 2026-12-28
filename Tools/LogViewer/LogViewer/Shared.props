@@ -1,0 +1,9 @@
+<Project>
+
+  <!-- The part of the viewer that needs no window. The command-line tool and the tests build it from the same files. -->
+  <ItemGroup>
+    <SharedFile Include="LogParser;LogProfile;ProfileStore;Settings;LogTail;LogStore;LogFilter;LogDisplay;FilterSet;LogFolder;CompactLog;LogSummary" />
+    <Compile Include="@(SharedFile->'$(MSBuildThisFileDirectory)%(Identity).cs')" LinkBase="LogViewer" />
+  </ItemGroup>
+
+</Project>

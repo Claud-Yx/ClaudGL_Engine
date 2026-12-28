@@ -1,0 +1,71 @@
+<Window x:Class="LogViewer.ProfileWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="프로필" Width="1080" Height="740" MinWidth="860" MinHeight="480"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{StaticResource PanelBrush}" Foreground="{StaticResource TextBrush}">
+    <DockPanel Margin="16">
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button x:Name="SaveButton" Content="저장" Style="{StaticResource FlatButton}" />
+                <Button Content="취소" IsCancel="True" Style="{StaticResource FlatButton}" Margin="0" />
+            </StackPanel>
+            <TextBlock x:Name="ProblemText" Foreground="#FF8A90" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" />
+        </DockPanel>
+
+        <!-- Profile list -->
+        <DockPanel DockPanel.Dock="Left" Width="190" Margin="0,0,18,0">
+            <UniformGrid DockPanel.Dock="Bottom" Columns="2" Margin="0,8,0,0">
+                <Button x:Name="CopyButton" Content="복제" Style="{StaticResource FlatButton}" Margin="0,0,6,6" />
+                <Button x:Name="DeleteButton" Content="삭제" Style="{StaticResource FlatButton}" Margin="0,0,0,6" />
+                <Button x:Name="ImportButton" Content="불러오기" Style="{StaticResource FlatButton}" />
+                <Button x:Name="ExportButton" Content="내보내기" Style="{StaticResource FlatButton}" Margin="0" />
+            </UniformGrid>
+            <ListBox x:Name="ProfileList" DisplayMemberPath="Name" Background="{StaticResource LogBrush}" BorderThickness="0"
+                     ItemContainerStyle="{StaticResource FlatListItem}" />
+        </DockPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,14,0">
+                <DockPanel>
+                    <Button x:Name="ResetButton" DockPanel.Dock="Right" Content="처음 상태로" Style="{StaticResource FlatButton}" Margin="12,0,0,0"
+                            ToolTip="이 기본 프로필의 형식, 레벨, 색을 처음 상태로 돌려요" />
+                    <TextBlock Text="이름" Width="76" VerticalAlignment="Center" />
+                    <TextBox x:Name="NameBox" />
+                </DockPanel>
+
+                <!-- Line format -->
+                <TextBlock Text="줄 형식 (정규식)" FontWeight="SemiBold" Margin="0,16,0,4" />
+                <TextBox x:Name="PatternBox" TextWrapping="Wrap" MinHeight="64" FontFamily="Cascadia Mono, D2Coding, Consolas, Malgun Gothic" FontSize="13" />
+                <TextBlock Foreground="{StaticResource DimBrush}" TextWrapping="Wrap" FontSize="12.5" Margin="0,6,0,0"
+                           Text="쓸 수 있는 이름: (?&lt;date&gt;) (?&lt;time&gt;) (?&lt;level&gt;) (?&lt;category&gt;) (?&lt;message&gt;) (?&lt;file&gt;) (?&lt;line&gt;). {levels}라고 쓰면 아래 레벨 이름들로 바뀌어요. 맞지 않는 줄은 앞 로그에 이어진 줄로 봐요." />
+
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <TextBlock Text="날짜 형식" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBox x:Name="DateFormatBox" Width="150" ToolTip="예: yyyy-MM-dd" />
+                    <TextBlock Text="시각 형식" VerticalAlignment="Center" Margin="20,0,8,0" />
+                    <TextBox x:Name="TimeFormatBox" Width="150" ToolTip="예: HH:mm:ss.fff" />
+                </StackPanel>
+
+                <!-- Preview -->
+                <TextBlock Margin="0,16,0,4"><Run Text="미리보기" FontWeight="SemiBold" /><Run x:Name="MatchCountText" Foreground="{StaticResource DimBrush}" /></TextBlock>
+                <TextBox x:Name="SampleBox" AcceptsReturn="True" TextWrapping="NoWrap" Height="96" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                         FontFamily="Cascadia Mono, D2Coding, Consolas, Malgun Gothic" FontSize="12.5" ToolTip="시험해 볼 로그를 붙여 넣어도 돼요" />
+                <Border Background="{StaticResource LogBrush}" CornerRadius="5" Padding="10,8" Margin="0,6,0,0">
+                    <Grid x:Name="PreviewGrid" />
+                </Border>
+
+                <!-- Levels -->
+                <DockPanel Margin="0,16,0,4">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <TextBlock Text="레벨이 안 적힌 줄은" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <ComboBox x:Name="DefaultLevelBox" Width="150" />
+                    </StackPanel>
+                    <TextBlock VerticalAlignment="Center"><Run Text="레벨" FontWeight="SemiBold" /><Run Text="   아래로 갈수록 심각해요" Foreground="{StaticResource DimBrush}" /></TextBlock>
+                </DockPanel>
+                <StackPanel x:Name="LevelPanel" />
+                <Button x:Name="AddLevelButton" Content="레벨 추가" HorizontalAlignment="Left" Style="{StaticResource FlatButton}" Margin="0,8,0,0" />
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

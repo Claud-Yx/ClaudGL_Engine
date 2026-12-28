@@ -1,0 +1,222 @@
+﻿Log file open, 12/28/26 20:15:02
+LogWindows: Failed to load 'aqProf.dll' (GetLastError=126)
+LogWindows: File 'aqProf.dll' does not exist
+LogInit: Display: Running engine for game: SampleGame
+LogInit: Display: Project file: ../../../SampleGame/SampleGame.uproject
+LogInit: Build: ++UE5+Release-5.5-CL-00000000
+LogInit: Engine Version: 5.5.0-0+++UE5+Release-5.5
+LogInit: Net CL: 0
+LogInit: Command Line: -log -windowed -ResX=1280 -ResY=720
+LogInit: Base Directory: ../../../SampleGame/Binaries/Win64/
+LogInit: Allocator: Mimalloc
+[2026.12.28-11.15.03:414][  0]LogConfig: Set CVar [[r.VSync:0]]
+[2026.12.28-11.15.03:415][  0]LogConfig: Set CVar [[r.Shadow.Virtual.Enable:1]]
+[2026.12.28-11.15.03:418][  0]LogConfig: Applying CVar settings from Section [/Script/Engine.RendererSettings] File [Engine]
+[2026.12.28-11.15.03:418][  0]LogConfig: Set CVar [[r.DynamicGlobalIlluminationMethod:1]]
+[2026.12.28-11.15.03:418][  0]LogConfig: Set CVar [[r.ReflectionMethod:1]]
+[2026.12.28-11.15.03:418][  0]LogConfig: Applying CVar settings from Section [/Script/Engine.StreamingSettings] File [Engine]
+[2026.12.28-11.15.03:420][  0]LogConfig: Set CVar [[s.AsyncLoadingTimeLimit:5]]
+[2026.12.28-11.15.03:458][  0]LogPakFile: Display: Initializing PakPlatformFile
+[2026.12.28-11.15.03:512][  0]LogPakFile: Mounted Pak file '../../../SampleGame/Content/Paks/pakchunk0-Windows.pak', mount point: '../../../'
+[2026.12.28-11.15.03:681][  0]LogPakFile: Mounted Pak file '../../../SampleGame/Content/Paks/pakchunk1-Windows.pak', mount point: '../../../'
+[2026.12.28-11.15.03:775][  0]LogPakFile: Mounted Pak file '../../../SampleGame/Content/Paks/pakchunk2-Windows.pak', mount point: '../../../'
+[2026.12.28-11.15.03:987][  0]LogPakFile: Warning: Mounting pak file 'pakchunk3-Windows.pak' took 212.4 ms (slow disk?)
+[2026.12.28-11.15.03:990][  0]LogStreaming: Async Loading initialized: Event Driven Loader: false, Async Loading Thread: true
+[2026.12.28-11.15.03:996][  0]LogInit: OS: Windows 11 (25H2), CPU: Sample CPU 16-Core, GPU: Sample GPU
+[2026.12.28-11.15.04:024][  0]LogInit: Physical RAM: 32GB (31.8GB usable)
+[2026.12.28-11.15.04:334][  0]LogInit: Object subsystem initialized
+[2026.12.28-11.15.04:974][  0]LogRenderer: Chosen D3D12 Adapter Id = 0
+[2026.12.28-11.15.05:001][  0]LogRenderer: Feature Level: SM6, Ray Tracing: disabled
+[2026.12.28-11.15.05:006][  0]LogRenderer: Warning: PSO cache not found: ../../../SampleGame/Saved/SampleGame_PCD3D_SM6.upipelinecache
+[2026.12.28-11.15.05:091][  0]LogRenderer: Display: Compiling 412 pipeline states
+[2026.12.28-11.15.09:471][  0]LogRenderer: Display: Pipeline states ready (4.38 s)
+[2026.12.28-11.15.09:487][  0]LogSlate: Using FreeType 2.10.0
+[2026.12.28-11.15.09:493][  0]LogSlate: SlateFontServices - WITH_FREETYPE: 1, WITH_HARFBUZZ: 1
+[2026.12.28-11.15.09:529][  0]LogSlate: Warning: Font 'NotoSansKR-Regular' has no glyph for U+1F600
+[2026.12.28-11.15.09:557][  0]LogAudio: Display: Initializing Audio Device Manager...
+[2026.12.28-11.15.09:697][  0]LogAudio: AudioDevice MaxSources: 32
+[2026.12.28-11.15.09:701][  0]LogAudio: Verbose: Audio Mixer Platform Device: Speakers (48000 Hz, 2 channels)
+[2026.12.28-11.15.09:921][  0]LogInit: Display: Engine is initialized. Leaving FEngineLoop::Init()
+[2026.12.28-11.15.09:958][  0]LogLoad: (Engine Initialization) Total time: 9.62 seconds
+[2026.12.28-11.15.09:966][  1]LogNet: Browse: /Game/Maps/MainMenu
+[2026.12.28-11.15.09:981][  1]LogLoad: LoadMap: /Game/Maps/MainMenu
+[2026.12.28-11.15.10:911][  1]LogWorld: Bringing World /Game/Maps/MainMenu.MainMenu up for play (max tick rate 0) at 2026.12.28-20.15.15
+[2026.12.28-11.15.10:949][  1]LogLoad: Took 0.968121 seconds to LoadMap(/Game/Maps/MainMenu)
+[2026.12.28-11.15.10:982][  3]LogBlueprintUserMessages: [WBP_MainMenu_C_0] 메인 메뉴 열림
+[2026.12.28-11.15.10:986][  3]LogSlate: Verbose: Took 0.000214 seconds to synchronously load lazily loaded font '../../../Engine/Content/Slate/Fonts/Roboto-Regular.ttf' (155K)
+[2026.12.28-11.15.17:828][ 57]LogBlueprintUserMessages: [WBP_MainMenu_C_0] 새 게임 선택
+[2026.12.28-11.15.17:865][ 58]LogNet: Browse: /Game/Maps/Forest?Name=Player
+[2026.12.28-11.15.17:903][ 58]LogLoad: LoadMap: /Game/Maps/Forest?Name=Player
+[2026.12.28-11.15.17:929][ 58]LogWorld: BeginTearingDown for /Game/Maps/MainMenu
+[2026.12.28-11.15.18:349][ 58]LogStreaming: Verbose: FlushAsyncLoading(410): 1 QueuedPackages, 0 AsyncPackages (/Game/Environment/SM_Tree_01)
+[2026.12.28-11.15.19:659][ 58]LogStreaming: Verbose: FlushAsyncLoading(411): 1 QueuedPackages, 0 AsyncPackages (/Game/Environment/SM_Rock_벽)
+[2026.12.28-11.15.20:539][ 58]LogStreaming: Verbose: FlushAsyncLoading(412): 1 QueuedPackages, 0 AsyncPackages (/Game/Environment/SK_Player)
+[2026.12.28-11.15.23:189][ 58]LogStreaming: Verbose: FlushAsyncLoading(413): 1 QueuedPackages, 0 AsyncPackages (/Game/Environment/T_Ground_BC)
+[2026.12.28-11.15.23:379][ 58]LogStreaming: Verbose: FlushAsyncLoading(414): 1 QueuedPackages, 0 AsyncPackages (/Game/Environment/SM_Bridge)
+[2026.12.28-11.15.23:474][ 58]LogStreaming: Verbose: FlushAsyncLoading(415): 1 QueuedPackages, 0 AsyncPackages (/Game/Environment/NS_Rain)
+[2026.12.28-11.15.23:478][ 58]LogStreaming: Warning: Couldn't find file for package /Game/Props/SM_OldLamp requested by async loading code. NameToLoad: /Game/Props/SM_OldLamp
+[2026.12.28-11.15.23:493][ 58]LogStreaming: Error: Failed to load '/Game/Props/SM_OldLamp': the package does not exist
+[2026.12.28-11.15.25:233][ 58]LogWorld: Bringing World /Game/Maps/Forest.Forest up for play (max tick rate 0) at 2026.12.28-20.15.31
+[2026.12.28-11.15.25:236][ 58]LogGameMode: Game class is 'BP_SampleGameMode_C'
+[2026.12.28-11.15.25:272][ 58]LogGameMode: Display: Match State Changed from EnteringMap to WaitingToStart
+[2026.12.28-11.15.25:281][ 58]LogLoad: Took 7.412036 seconds to LoadMap(/Game/Maps/Forest)
+[2026.12.28-11.15.25:341][ 59]LogGameMode: Display: Match State Changed from WaitingToStart to InProgress
+[2026.12.28-11.15.25:360][ 59]LogTemp: Player: spawned at (X=120.0 Y=-45.5 Z=88.0)
+[2026.12.28-11.15.25:387][ 59]LogPlayerController: PC_Sample_C_0: possessed BP_Player_C_0
+[2026.12.28-11.15.25:397][ 59]SampleGame: 세이브 슬롯 불러옴: Slot_1 (3.2 KB)
+[2026.12.28-11.15.25:432][ 59]SampleGame: Display: Quest: 'Find the bridge' (id: 12) started
+[2026.12.28-11.15.25:440][ 62]LogBlueprintUserMessages: [BP_Player_C_0] 체력: 100
+[2026.12.28-11.15.25:456][ 63]LogNet: VeryVerbose: NetTick: channels: 7, out: 197 bytes
+[2026.12.28-11.15.25:473][ 64]LogNet: VeryVerbose: NetTick: channels: 3, out: 136 bytes
+[2026.12.28-11.15.25:488][ 65]LogNet: VeryVerbose: NetTick: channels: 3, out: 72 bytes
+[2026.12.28-11.15.25:506][ 66]LogNet: VeryVerbose: NetTick: channels: 7, out: 145 bytes
+[2026.12.28-11.15.25:523][ 67]LogNet: VeryVerbose: NetTick: channels: 8, out: 258 bytes
+[2026.12.28-11.15.25:540][ 68]LogNet: VeryVerbose: NetTick: channels: 6, out: 272 bytes
+[2026.12.28-11.15.25:556][ 69]LogNet: VeryVerbose: NetTick: channels: 5, out: 167 bytes
+[2026.12.28-11.15.25:571][ 70]LogNet: VeryVerbose: NetTick: channels: 8, out: 164 bytes
+[2026.12.28-11.15.25:589][ 71]LogNet: VeryVerbose: NetTick: channels: 7, out: 193 bytes
+[2026.12.28-11.15.25:606][ 72]LogNet: VeryVerbose: NetTick: channels: 5, out: 269 bytes
+[2026.12.28-11.15.25:621][ 73]LogNet: VeryVerbose: NetTick: channels: 7, out: 77 bytes
+[2026.12.28-11.15.25:637][ 74]LogNet: VeryVerbose: NetTick: channels: 7, out: 254 bytes
+[2026.12.28-11.15.25:653][ 75]LogNet: VeryVerbose: NetTick: channels: 9, out: 215 bytes
+[2026.12.28-11.15.25:668][ 76]LogNet: VeryVerbose: NetTick: channels: 6, out: 255 bytes
+[2026.12.28-11.15.25:685][ 77]LogNet: VeryVerbose: NetTick: channels: 8, out: 79 bytes
+[2026.12.28-11.15.25:703][ 78]LogNet: VeryVerbose: NetTick: channels: 5, out: 219 bytes
+[2026.12.28-11.15.25:718][ 79]LogNet: VeryVerbose: NetTick: channels: 7, out: 273 bytes
+[2026.12.28-11.15.25:735][ 80]LogNet: VeryVerbose: NetTick: channels: 9, out: 87 bytes
+[2026.12.28-11.15.26:635][134]LogTemp: Verbose: Input: Jump (Pressed)
+[2026.12.28-11.15.26:755][141]LogTemp: Verbose: Input: Jump (Released)
+[2026.12.28-11.15.26:772][142]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.26:788][143]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.26:804][144]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.26:821][145]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.26:838][146]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.26:855][147]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.26:872][148]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.26:889][149]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.26:905][150]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.26:922][151]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.26:939][152]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.26:955][153]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.26:971][154]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.26:988][155]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.27:004][156]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.27:020][157]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.27:037][158]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.27:053][159]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.27:069][160]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.27:086][161]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.27:103][162]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.27:120][163]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.27:136][164]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.27:152][165]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.27:169][166]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.27:186][167]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.27:203][168]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.27:219][169]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.27:236][170]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.27:253][171]LogTemp: Warning: Tick: velocity is not valid, using zero
+[2026.12.28-11.15.29:453][302]LogBlueprintUserMessages: [BP_Player_C_0] 체력: 75
+[2026.12.28-11.15.29:470][303]LogTemp: DeltaTime: 0.0171, Speed: 300.0
+[2026.12.28-11.15.29:487][304]LogTemp: DeltaTime: 0.0165, Speed: 307.0
+[2026.12.28-11.15.29:503][305]LogTemp: DeltaTime: 0.0163, Speed: 314.0
+[2026.12.28-11.15.29:519][306]LogTemp: DeltaTime: 0.0161, Speed: 321.0
+[2026.12.28-11.15.29:535][307]LogTemp: DeltaTime: 0.0162, Speed: 328.0
+[2026.12.28-11.15.29:551][308]LogTemp: DeltaTime: 0.0170, Speed: 335.0
+[2026.12.28-11.15.29:568][309]LogTemp: DeltaTime: 0.0160, Speed: 342.0
+[2026.12.28-11.15.29:584][310]LogTemp: DeltaTime: 0.0169, Speed: 349.0
+[2026.12.28-11.15.29:601][311]LogTemp: DeltaTime: 0.0164, Speed: 356.0
+[2026.12.28-11.15.29:617][312]LogTemp: DeltaTime: 0.0160, Speed: 363.0
+[2026.12.28-11.15.29:634][313]LogTemp: DeltaTime: 0.0166, Speed: 370.0
+[2026.12.28-11.15.29:651][314]LogTemp: DeltaTime: 0.0169, Speed: 377.0
+[2026.12.28-11.15.29:667][315]LogTemp: DeltaTime: 0.0162, Speed: 384.0
+[2026.12.28-11.15.29:684][316]LogTemp: DeltaTime: 0.0167, Speed: 391.0
+[2026.12.28-11.15.29:701][317]LogTemp: DeltaTime: 0.0166, Speed: 398.0
+[2026.12.28-11.15.29:717][318]LogTemp: DeltaTime: 0.0166, Speed: 405.0
+[2026.12.28-11.15.29:734][319]LogTemp: DeltaTime: 0.0167, Speed: 412.0
+[2026.12.28-11.15.29:750][320]LogTemp: DeltaTime: 0.0160, Speed: 419.0
+[2026.12.28-11.15.29:766][321]LogTemp: DeltaTime: 0.0161, Speed: 426.0
+[2026.12.28-11.15.29:782][322]LogTemp: DeltaTime: 0.0167, Speed: 433.0
+[2026.12.28-11.15.30:522][366]LogScript: Warning: Script Msg: Accessed None trying to read property TargetActor
+[2026.12.28-11.15.30:523][366]LogBlueprint: Error: Blueprint Runtime Error: "Accessed None trying to read property TargetActor".
+	Blueprint:  BP_Enemy
+	Function:  Execute Ubergraph BP Enemy
+	Graph:  EventGraph
+	Node:  Set Actor Rotation
+[2026.12.28-11.15.30:873][387]LogAudio: Warning: Sound 'S_Footstep_04' has no attenuation settings; playing it in 2D
+[2026.12.28-11.15.30:893][388]LogAudio: Verbose: Voice count: 31 (max: 32)
+[2026.12.28-11.15.31:303][413]SampleGame: Verbose: Enemy: BP_Enemy_C_2 state: Patrol -> Chase
+[2026.12.28-11.15.31:603][431]LogOutputDevice: Warning: 
+[2026.12.28-11.15.31:603][431]LogOutputDevice: Warning: Script Stack (0 frames) :
+[2026.12.28-11.15.31:615][431]LogOutputDevice: Error: Ensure condition failed: Inventory.IsValidIndex(SlotIndex) [File:../../../SampleGame/Source/SampleGame/Inventory/InventoryComponent.cpp] [Line: 214]
+SlotIndex: 9 (slots: 8)
+Stack: 
+[Callstack] 0x00007ff6a1b2c3d4 SampleGame.exe!UInventoryComponent::UseItem() [../../../SampleGame/Source/SampleGame/Inventory/InventoryComponent.cpp:214]
+[Callstack] 0x00007ff6a1b2d010 SampleGame.exe!ASamplePlayer::OnUseItem() [../../../SampleGame/Source/SampleGame/Player/SamplePlayer.cpp:98]
+[Callstack] 0x00007ff6a0f01122 SampleGame.exe!UEnhancedPlayerInput::EvaluateInputDelegates() []
+[2026.12.28-11.15.31:797][431]LogStats: FDebug::EnsureFailed: 0.182 s
+[2026.12.28-11.15.33:697][544]LogStreaming: Warning: Texture streaming pool over 128.5 MiB budget
+[2026.12.28-11.15.34:172][602]SampleGame: 아이템 획득: 사과 (1/6)
+[2026.12.28-11.15.35:652][623]SampleGame: 아이템 획득: 사과 (2/6)
+[2026.12.28-11.15.36:111][638]SampleGame: 아이템 획득: 사과 (3/6)
+[2026.12.28-11.15.37:521][672]SampleGame: 아이템 획득: 사과 (4/6)
+[2026.12.28-11.15.38:869][699]SampleGame: 아이템 획득: 사과 (5/6)
+[2026.12.28-11.15.39:863][792]SampleGame: 아이템 획득: 사과 (6/6)
+[2026.12.28-11.15.42:963][978]SampleGame: Display: 자동 저장 완료 (Slot_1, 41 ms)
+[2026.12.28-11.15.44:463][ 68]LogPlayerController: PC_Sample_C_0: pause menu opened
+[2026.12.28-11.15.46:563][194]LogSlate: Verbose: Window 'SampleGame' lost focus
+[2026.12.28-23.59.41:207][627]LogSlate: Verbose: Window 'SampleGame' got focus
+[2026.12.28-23.59.42:307][693]LogPlayerController: PC_Sample_C_0: pause menu closed
+[2026.12.28-23.59.46:307][933]LogNet: VeryVerbose: Heartbeat: 1
+[2026.12.28-23.59.50:307][173]LogNet: VeryVerbose: Heartbeat: 2
+[2026.12.28-23.59.54:307][413]LogNet: VeryVerbose: Heartbeat: 3
+[2026.12.28-23.59.58:307][653]LogNet: VeryVerbose: Heartbeat: 4
+[2026.12.28-23.59.59:207][707]LogBlueprintUserMessages: [BP_Player_C_0] 체력: 40
+[2026.12.29-00.00.00:857][806]LogWorld: Display: TimeOfDay: 23:59 -> 00:00 (새 날 시작)
+[2026.12.29-00.00.04:857][ 46]LogNet: VeryVerbose: Heartbeat: 5
+[2026.12.29-00.00.08:857][286]LogNet: VeryVerbose: Heartbeat: 6
+[2026.12.29-00.00.12:857][526]LogNet: VeryVerbose: Heartbeat: 7
+[2026.12.29-00.00.16:857][766]LogNet: VeryVerbose: Heartbeat: 8
+[2026.12.29-00.00.16:873][767]LogRenderer: Warning: Shadow: page pool is full, skipping (light: Sun, cascade: 3)
+[2026.12.29-00.00.16:889][768]LogRenderer: Warning: Shadow: page pool is full, skipping (light: Sun, cascade: 3)
+[2026.12.29-00.00.16:905][769]LogRenderer: Warning: Shadow: page pool is full, skipping (light: Sun, cascade: 3)
+[2026.12.29-00.00.16:922][770]LogRenderer: Warning: Shadow: page pool is full, skipping (light: Sun, cascade: 3)
+[2026.12.29-00.00.16:938][771]LogRenderer: Warning: Shadow: page pool is full, skipping (light: Sun, cascade: 3)
+[2026.12.29-00.00.16:955][772]LogRenderer: Warning: Shadow: page pool is full, skipping (light: Sun, cascade: 3)
+[2026.12.29-00.00.16:972][773]LogRenderer: Warning: Shadow: page pool is full, skipping (light: Sun, cascade: 3)
+[2026.12.29-00.00.16:989][774]LogRenderer: Warning: Shadow: page pool is full, skipping (light: Sun, cascade: 3)
+[2026.12.29-00.00.17:006][775]LogRenderer: Warning: Shadow: page pool is full, skipping (light: Sun, cascade: 3)
+[2026.12.29-00.00.17:022][776]LogRenderer: Warning: Shadow: page pool is full, skipping (light: Sun, cascade: 3)
+[2026.12.29-00.00.17:038][777]LogRenderer: Warning: Shadow: page pool is full, skipping (light: Sun, cascade: 3)
+[2026.12.29-00.00.17:055][778]LogRenderer: Warning: Shadow: page pool is full, skipping (light: Sun, cascade: 3)
+[2026.12.29-00.00.22:255][ 90]LogGameMode: Checkpoint: (Bridge) reached
+[2026.12.29-00.00.22:955][132]LogBlueprintUserMessages: [BP_Boss_C_0] 보스 등장: 그림자 늑대
+[2026.12.29-00.00.23:755][180]LogNet: Warning: Ping: 212 ms (threshold: 150 ms)
+[2026.12.29-00.00.23:905][189]LogAudio: Error: Failed to decode 'S_BossTheme': unexpected end of stream
+[2026.12.29-00.00.24:486][224]LogTemp: Boss: hit for 19 (hp: 200)
+[2026.12.29-00.00.24:663][238]LogTemp: Boss: hit for 14 (hp: 183)
+[2026.12.29-00.00.25:103][259]LogTemp: Boss: hit for 8 (hp: 166)
+[2026.12.29-00.00.25:901][274]LogTemp: Boss: hit for 20 (hp: 149)
+[2026.12.29-00.00.26:014][292]LogTemp: Boss: hit for 21 (hp: 132)
+[2026.12.29-00.00.26:474][306]LogTemp: Boss: hit for 21 (hp: 115)
+[2026.12.29-00.00.27:120][312]LogTemp: Boss: hit for 27 (hp: 98)
+[2026.12.29-00.00.27:750][336]LogTemp: Boss: hit for 29 (hp: 81)
+[2026.12.29-00.00.27:933][357]LogTemp: Boss: hit for 25 (hp: 64)
+[2026.12.29-00.00.28:398][372]LogTemp: Boss: hit for 21 (hp: 47)
+[2026.12.29-00.00.28:818][397]SampleGame: Error: BossPhase: index 3 is out of range (phases: 3)
+[2026.12.29-00.00.28:821][397]SampleGame: Fatal: Assertion failed: Phases.IsValidIndex(PhaseIndex) [File:../../../SampleGame/Source/SampleGame/Boss/BossPhase.cpp] [Line: 77]
+[2026.12.29-00.00.29:081][397]LogWindows: Error: === Critical error: ===
+[2026.12.29-00.00.29:081][397]LogWindows: Error: 
+[2026.12.29-00.00.29:081][397]LogWindows: Error: Fatal error: [File:../../../SampleGame/Source/SampleGame/Boss/BossPhase.cpp] [Line: 77] 
+[2026.12.29-00.00.29:081][397]LogWindows: Error: Assertion failed: Phases.IsValidIndex(PhaseIndex)
+[2026.12.29-00.00.29:081][397]LogWindows: Error: 
+[2026.12.29-00.00.29:081][397]LogWindows: Error: [Callstack] 0x00007ff6a1c00000 SampleGame.exe!UBossPhase::Advance() [../../../SampleGame/Source/SampleGame/Boss/BossPhase.cpp:77]
+[2026.12.29-00.00.29:081][397]LogWindows: Error: [Callstack] 0x00007ff6a1c01a30 SampleGame.exe!ABoss::TakeDamage() [../../../SampleGame/Source/SampleGame/Boss/Boss.cpp:143]
+[2026.12.29-00.00.29:081][397]LogWindows: Error: [Callstack] 0x00007ff6a1c03460 SampleGame.exe!UWorld::Tick() []
+[2026.12.29-00.00.29:081][397]LogWindows: Error: [Callstack] 0x00007ff6a1c04e90 SampleGame.exe!UGameEngine::Tick() []
+[2026.12.29-00.00.29:081][397]LogWindows: Error: [Callstack] 0x00007ff6a1c068c0 SampleGame.exe!FEngineLoop::Tick() []
+[2026.12.29-00.00.29:081][397]LogWindows: Error: [Callstack] 0x00007ff6a1c082f0 SampleGame.exe!GuardedMain() []
+[2026.12.29-00.00.29:081][397]LogWindows: Error: 
+[2026.12.29-00.00.29:112][397]LogExit: Executing StaticShutdownAfterError
+[2026.12.29-00.00.29:120][397]LogWindows: FPlatformMisc::RequestExit(1, LaunchWindowsStartup.ExceptionHandler)
+Log file closed, 12/29/26 09:00:29

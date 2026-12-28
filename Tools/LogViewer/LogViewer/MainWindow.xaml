@@ -1,0 +1,131 @@
+<Window x:Class="LogViewer.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:edit="http://icsharpcode.net/sharpdevelop/avalonedit"
+        xmlns:local="clr-namespace:LogViewer"
+        Title="ClaudGL 로그 뷰어" Width="1280" Height="760" MinWidth="760" MinHeight="420"
+        Background="{StaticResource PanelBrush}" Foreground="{StaticResource TextBrush}"
+        WindowStartupLocation="CenterScreen" AllowDrop="True">
+    <DockPanel>
+        <!-- Open and view options -->
+        <DockPanel DockPanel.Dock="Top" Margin="12,10,12,4">
+            <Button DockPanel.Dock="Left" VerticalAlignment="Top" x:Name="FolderButton" Content="폴더 열기" Style="{StaticResource FlatButton}" ToolTip="Ctrl+Shift+O" />
+            <Button DockPanel.Dock="Left" VerticalAlignment="Top" x:Name="FileButton" Content="파일 열기" Style="{StaticResource FlatButton}" ToolTip="Ctrl+O" />
+            <WrapPanel DockPanel.Dock="Right">
+                <CheckBox x:Name="FollowBox" MinWidth="0" Content="새 줄 따라가기" IsChecked="True" Margin="0,0,14,0"
+                          ToolTip="위로 스크롤하면 꺼지고, 맨 아래로 내리면 다시 켜져요" />
+                <CheckBox x:Name="WrapBox" MinWidth="0" Content="줄 바꿈" Margin="0,0,14,0" ToolTip="긴 줄을 창 너비에 맞춰 여러 줄로 보여 줘요" />
+                <CheckBox x:Name="TopBox" MinWidth="0" Content="항상 위" Margin="0,0,14,0" ToolTip="다른 창보다 항상 위에 둬요" />
+                <Button x:Name="DisplayButton" Content="표시 ▾" Style="{StaticResource FlatButton}" ToolTip="보여 줄 항목, 반복 접기, 시간 차이, 날짜 구분선" />
+                <ComboBox x:Name="ProfileBox" Width="150" Margin="0,0,6,0" VerticalAlignment="Center" ToolTip="로그를 읽는 방법. 자동은 파일 내용을 보고 골라요" />
+                <Button x:Name="ProfileButton" Content="프로필 편집" Style="{StaticResource FlatButton}" />
+                <Button x:Name="SettingsButton" Content="설정" Style="{StaticResource FlatButton}" Margin="0" />
+            </WrapPanel>
+            <TextBlock x:Name="FileNameText" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,12,0"
+                       TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+
+        <!-- Filters -->
+        <DockPanel DockPanel.Dock="Top" Margin="12,4,12,10">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                <Button x:Name="NextErrorButton" Content="다음 오류" Style="{StaticResource FlatButton}"
+                        ToolTip="F8: 다음, Shift+F8: 이전" />
+                <Button x:Name="HiddenButton" Style="{StaticResource FlatButton}" Visibility="Collapsed"
+                        ToolTip="숨긴 메시지를 보고 되돌려요. 다음에 열 로그에도 적용돼요" />
+                <Button x:Name="ResetButton" Content="필터 풀기" Style="{StaticResource FlatButton}" Margin="0"
+                        ToolTip="레벨, 카테고리, 검색을 모두 풀어요. 숨긴 메시지는 그대로예요" />
+            </StackPanel>
+            <WrapPanel>
+                <WrapPanel x:Name="LevelPanel" Margin="0,0,8,0" />
+                <Button x:Name="SetButton" Style="{StaticResource FlatButton}" Margin="0,0,10,0" />
+                <Grid Width="230" Margin="0,0,10,0">
+                    <TextBox x:Name="SearchBox" VerticalContentAlignment="Center" />
+                    <TextBlock x:Name="SearchHint" Text="검색 (Ctrl+F)" Foreground="{StaticResource DimBrush}"
+                               IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0,0,0" />
+                </Grid>
+                <CheckBox x:Name="OnlyMatchesBox" MinWidth="0" Content="맞는 줄만" IsChecked="True" Margin="0,0,12,0" />
+                <CheckBox x:Name="MatchCaseBox" MinWidth="0" Content="대소문자 구분" Margin="0,0,12,0" />
+                <CheckBox x:Name="RegexBox" MinWidth="0" Content="정규식" Margin="0,0,12,0" />
+                <TextBlock x:Name="HitText" Foreground="{StaticResource DimBrush}" VerticalAlignment="Center" />
+            </WrapPanel>
+        </DockPanel>
+
+        <!-- Status -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="12,5">
+            <TextBlock x:Name="MessageText" DockPanel.Dock="Right" />
+            <TextBlock x:Name="CountText" Foreground="{StaticResource DimBrush}" />
+            <TextBlock x:Name="StateText" Foreground="{StaticResource DimBrush}" Margin="18,0" />
+        </DockPanel>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="275" MinWidth="140" />
+                <ColumnDefinition Width="4" />
+                <ColumnDefinition Width="*" MinWidth="300" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Files and categories -->
+            <DockPanel Margin="8,4,2,8">
+                <DockPanel x:Name="FolderPanel" DockPanel.Dock="Top" MaxHeight="300" Visibility="Collapsed" Margin="0,0,0,14">
+                    <TextBlock DockPanel.Dock="Top" Text="로그 파일" FontWeight="SemiBold" Margin="6,0,0,6" />
+                    <CheckBox x:Name="NewestBox" MinWidth="0" DockPanel.Dock="Top" Content="새 파일이 생기면 열기" IsChecked="True" Margin="6,0,0,4" />
+                    <TextBlock x:Name="NoFileText" DockPanel.Dock="Top" Text="이 폴더에는 .log 파일이 없어요." TextWrapping="Wrap"
+                               Foreground="{StaticResource DimBrush}" Margin="6,2" Visibility="Collapsed" />
+                    <ListBox x:Name="FileList" ItemContainerStyle="{StaticResource FlatListItem}" Background="Transparent" BorderThickness="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="{x:Type local:LogFile}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" FontSize="12.5" />
+                                    <TextBlock Text="{Binding Detail}" Foreground="{StaticResource DimBrush}" FontSize="11.5" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="6,0,4,6">
+                    <Button x:Name="AllCategoriesButton" DockPanel.Dock="Right" Content="모두 보기" Padding="7,1" FontSize="12"
+                            Style="{StaticResource FlatButton}" Margin="0" />
+                    <TextBlock Text="카테고리" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </DockPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Style="{StaticResource PlainScroll}">
+                    <StackPanel x:Name="CategoryPanel" Margin="0,0,8,0" />
+                </ScrollViewer>
+            </DockPanel>
+
+            <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Stretch" Background="Transparent" />
+
+            <!-- Log -->
+            <Border Grid.Column="2" Background="{StaticResource LogBrush}">
+                <Grid>
+                    <DockPanel>
+                        <local:OverviewStrip x:Name="Overview" DockPanel.Dock="Right" Width="14" Cursor="Hand"
+                                             ToolTip="경고와 오류의 위치" />
+                        <!-- An Auto bar is left out of the first measuring pass, and the editor then stops short of the last row. Word wrap turns the bar off. -->
+                        <edit:TextEditor x:Name="Editor" IsReadOnly="True" Background="Transparent"
+                                         Foreground="{StaticResource TextBrush}"
+                                         FontFamily="Cascadia Mono, D2Coding, Consolas, Malgun Gothic" FontSize="14"
+                                         HorizontalScrollBarVisibility="Visible" VerticalScrollBarVisibility="Visible">
+                            <edit:TextEditor.Resources>
+                                <Style TargetType="ScrollViewer" BasedOn="{StaticResource PlainScroll}" />
+                            </edit:TextEditor.Resources>
+                        </edit:TextEditor>
+                    </DockPanel>
+                    <TextBlock x:Name="NothingText" Text="조건에 맞는 줄이 없어요." Foreground="{StaticResource DimBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False" />
+                    <Border x:Name="WelcomePanel" Background="{StaticResource LogBrush}">
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="440">
+                            <TextBlock Text="로그를 열어 주세요" FontSize="22" FontWeight="SemiBold" TextAlignment="Center" />
+                            <TextBlock TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource DimBrush}" Margin="0,12,0,18"
+                                       Text="로그가 쌓이는 폴더를 열면 가장 최근 파일을 보여 주고, 게임을 다시 실행하면 새 파일로 넘어가요. 파일을 이 창에 끌어다 놓아도 돼요." />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <Button x:Name="WelcomeFolderButton" Content="폴더 열기" Style="{StaticResource FlatButton}" />
+                                <Button x:Name="WelcomeFileButton" Content="파일 열기" Style="{StaticResource FlatButton}" Margin="0" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+    </DockPanel>
+</Window>
