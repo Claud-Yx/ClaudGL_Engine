@@ -1,10 +1,14 @@
 #include "pch.h"
 
+#include <filesystem>
 #include <format>
 #include <iostream>
 
 #include "Core/EngineCore.h"
 #include "Manager/InputManager.h"
+
+#include "Core/Logger.h"
+#include "Core/LogCategory.h"
 
 void cbFramebufferSize( GLFWwindow* window, int width, int height );
 void cbUpdate( float delta_time );
@@ -17,6 +21,10 @@ namespace
 
 int main( void )
 {
+    // Init logger
+    GLogger& logger = GLogger::Get();
+    logger.Init( std::filesystem::path( "ClaudGL" ) );
+
     GEngine& engine = GEngine::Get();
     GEngine::SetCallback_SetError( cbSetError );
     auto result = engine.Init( 4, 6, 1600, 1600, "Claud GL Engine", nullptr, nullptr );
@@ -36,11 +44,23 @@ int main( void )
         return static_cast<int>(result);
     }
 
+    int number{ 52 };
+    logger.SetMinLogLevel( ELogLevel::Debug );
+    LogDefault( ELogLevel::Trace, "Test Trace Log" );
+    LogDefault( ELogLevel::Debug, "Test Debug Log: {1} | {0} | {2}", "안녕", "Hello World", number );
+    LogDefault( ELogLevel::Info, "Test Info Log" );
+    LogDefault( ELogLevel::Warning, "Test Warning Log" );
+    LogDefault( ELogLevel::Error, "Test Error Log" );
+    LogDefault( ELogLevel::Fatal, "Test Fatal Log" );
+    LogDefault( ELogLevel::Trace, "Test Trace Log" );
+    LogDefault( ELogLevel::Info, "Test Info Log" );
+
     engine.SetCallback_FramebufferSize( cbFramebufferSize );
     engine.SetCallback_Update( cbUpdate );
 
     engine.Run();
     engine.Shutdown();
+    logger.Shutdown();
 
     return static_cast<int>(result);
 }
