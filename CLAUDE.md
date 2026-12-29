@@ -60,7 +60,7 @@ Lesson numbers are `Part-order` (1-5 = fifth lesson of Part 1). The single sourc
 - [x] 1-2 Game Loop + Delta Time (Run, Update callback)
 - [x] 1-3 Input System (MInputManager, EKey enum, GLFW callback pattern)
 - [x] 1-4 Init failure and shutdown handling
-- [ ] 1-5 Logger (Debug logging)
+- [x] 1-5 Logger (Debug logging)
 - [ ] 1-6 Assert and error handling policy
 - [ ] 1-7 Files and paths
 
@@ -130,7 +130,16 @@ lists, with default choices for the lesson's decisions where it has any.
   and the error codes `GLFW_InitFailed` / `GLFW_WindowFailed` / `GLAD_Failed`. None of the nine small
   items of section 6.4 was done: first-frame dt, dt cap, vsync, an "is the key down" query, `const` on
   the queries, the Release link input. Later handouts may assume some of them)
-- [ ] 1-5 Logger (handout v4; the logger is built from nothing, no skeleton is left in the repo)
+- [x] 1-5 Logger (handout v4; code at tag `lesson-1-5`, 2026-12-29. Where the code differs from the
+  handout: calls go through one macro per category, `LogCore`, `LogGLFW`, `LogInputManager`, `LogLogger`
+  and `LogDefault`, each taking `( Level, Message, ... )` with a bare level name such as `Info`, and all of
+  them expand to `LOG_THIS`. A category is a `constinit FLogCategory` object, declared with
+  `DECLARE_LOG_CATEGORY` and defined with `DEFINE_LOG_CATEGORY`. The call site comes from
+  `std::source_location`. `LOG_MIN_LEVEL` with `if constexpr` compiles Trace and Debug out of Release.
+  Decided against: a compile-time level per category, and padding the level names to one width. Both
+  projects compile with `/utf-8`. Left as is: `Log()` does not read `_is_color_enabled` yet, so color codes
+  are written even when the output is not a console, and nothing uses the `Windows` category. The Release
+  x64 link input, one of the 1-4 leftovers, was added here)
 - [ ] 1-6 Assert and error policy (handout v4)
 - [ ] 1-7 Files and paths (handout v2, written 2026-11-18. New declarations: `namespace FileSystem` with
   `Init`, `GetAssetRoot`, `GetAssetPath`, `ReadText`, `ReadBinary` in `Engine/Core/FileSystem.h`)
@@ -140,15 +149,16 @@ lists, with default choices for the lesson's decisions where it has any.
   stated from the 4.6 core spec and `glad.h`, not checked by a build. Shader sources are string literals; files and
   uniforms stay in 2-4. Ten missions, the last one adds a per-vertex color attribute. Names in it are examples:
   `CompileShader`, `LinkProgram`, `g_triangle_vao`)
-- [ ] **Next**: 1-5 with handout v4. Write the bodies yourself. Variable and function names may differ
+- [ ] **Next**: 1-6 with handout v4. Write the bodies yourself. Variable and function names may differ
   from the handouts and the first pass on purpose (renaming is a way to avoid just typing out the
   handout), so do not flag such differences; map the names when reading a later handout. So far:
   `GetMainWindow()` is `GetWindow()`, `SetUpdateCallback` is `SetCallback_Update`,
   `SetFramebufferSizeCallback` is `SetCallback_FramebufferSize`, `_on_update` is `_on_Update`,
   `_current_keys` / `_previous_keys` are `_cur_keys` / `_prev_keys`, and the single `InitErrorCode::Fail`
-  is three codes, one per stage. The GLFW error callback is registered by the client through the static
-  `GEngine::SetCallback_SetError`, and the client prints failures with `std::cerr` (the Logger of 1-5
-  replaces those lines). The code also has `GetDeltaTime()` and a
+  is three codes, one per stage. The GLFW error callback is the static `GEngine::SetError`, which
+  `GEngine::Init` registers before `glfwInit()`; failures are logged inside the engine, so the client only
+  returns the code. `SetCallback_SetError` and the client's `std::cerr` lines are gone since 1-5.
+  The code also has `GetDeltaTime()` and a
   static `GetElapsedTime()` that the handouts do not have. The old code-reading handouts in `Legacy/`
   (1-1 v2, 1-2 v2, 1-3 v3) are the commentary to read after each lesson's missions.
 - Decided in 1-3: the key callback stays a static member of `MInputManager` and reaches the arrays
@@ -160,6 +170,8 @@ lists, with default choices for the lesson's decisions where it has any.
   "one frame" function. No handout covers it. Revisit at 3-2, when window code is split from `GEngine`.
 - `Client/Client.vcxproj` references the Engine project, so building Client rebuilds `ClaudGL.lib`
   first. Before that reference existed, running Client linked a stale library.
+- `lib/Debug/x64/glfw3.lib` and `lib/x64/glfw3.lib` (the same file) are tracked in git, added with
+  `git add -f` because `.gitignore` skips `x64/` folders. Everything else under `lib/` stays untracked.
 
 ## Notes
 - GLM works with all APIs (OpenGL, DX, Vulkan) - just change #defines
