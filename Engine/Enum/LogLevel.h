@@ -1,4 +1,7 @@
 #pragma once
+#include <string>
+#include <string_view>
+#include <format>
 
 enum class ELogLevel
 {
@@ -12,7 +15,7 @@ enum class ELogLevel
 
 namespace NLogLevel
 {
-    inline std::string ToString( ELogLevel log_level )
+    inline std::string ToString( ELogLevel log_level, std::string brackets = {} )
     {
         std::string level{};
         switch ( log_level )
@@ -30,6 +33,11 @@ namespace NLogLevel
         case ELogLevel::Fatal: level = "Fatal";
             break;
         default: level = "Unknown";
+        }
+
+        if ( brackets.size() >= 2 )
+        {
+            level = brackets[0] + level + brackets[1];
         }
 
         return level;

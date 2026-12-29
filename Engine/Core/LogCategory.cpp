@@ -1,4 +1,11 @@
 ﻿#include "pch.h"
 #include "LogCategory.h"
 
-constinit FLogCategory log_default{ "Log", ELogLevel::Trace };
+#include <format>
+
+DEFINE_LOG_CATEGORY( Default, Trace );
+
+std::string FLogCategory::GetBracketName() const
+{
+    return std::format( "[{:}]", _name );
+}

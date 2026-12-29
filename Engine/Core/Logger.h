@@ -34,14 +34,30 @@
 #include <filesystem>
 #include <fstream>
 #include <source_location>
+#include <string>
+#include <string_view>
+#include <format>
 
+#include "LogCategory.h"
 #include "Enum/LogLevel.h"
 
 struct FLogCategory;
-enum class ELogLevel;
 
-#define LOG_THIS(Level, Category, Message, ...) GLogger::Get().Log( Level, Category, std::format( Message, __VA_ARGS__ ) )
-#define LogDefault(Level, Message, ...) LOG_THIS(Level, log_default, Message, __VA_ARGS__)
+#ifdef _DEBUG
+#define LOG_MIN_LEVEL ELogLevel::Trace
+#else
+#define LOG_MIN_LEVEL ELogLevel::Info
+#endif _DEBUG
+
+#define LOG_THIS(Level, Category, Message, ...) do { if constexpr (LOG_MIN_LEVEL <= ELogLevel::##Level) GLogger::Get().Log( ELogLevel::##Level, Category, std::format( Message, __VA_ARGS__ ) ); } while(0)
+
+#define LogDefault(Level, Message, ...) LOG_THIS(Level, logDefault, Message, __VA_ARGS__)
+
+DECLARE_LOG_CATEGORY( Logger );
+#define LogLogger(Level, Message, ...) LOG_THIS(Level, logLogger, Message, __VA_ARGS__)
+
+DECLARE_LOG_CATEGORY( Windows );
+#define LogWindows(Level, Message, ...) LOG_THIS(Level, logWindows, Message, __VA_ARGS__)
 
 class GLogger
 {
@@ -70,4 +86,5 @@ private:
     std::ofstream         _log_file{};
     std::filesystem::path _log_file_path{};
     ELogLevel             _min_level{ ELogLevel::Trace };
+    bool                  _is_color_enabled{};
 };

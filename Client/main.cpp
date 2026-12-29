@@ -1,18 +1,13 @@
 #include "pch.h"
 
 #include <filesystem>
-#include <format>
-#include <iostream>
 
 #include "Core/EngineCore.h"
 #include "Manager/InputManager.h"
-
 #include "Core/Logger.h"
-#include "Core/LogCategory.h"
 
 void cbFramebufferSize( GLFWwindow* window, int width, int height );
 void cbUpdate( float delta_time );
-void cbSetError( int error_code, const char* description );
 
 namespace
 {
@@ -26,35 +21,10 @@ int main( void )
     logger.Init( std::filesystem::path( "ClaudGL" ) );
 
     GEngine& engine = GEngine::Get();
-    GEngine::SetCallback_SetError( cbSetError );
-    auto result = engine.Init( 4, 6, 1600, 1600, "Claud GL Engine", nullptr, nullptr );
+    auto     result = engine.Init( 4, 6, 1600, 1600, "Claud GL Engine", nullptr, nullptr );
+    if ( result != GEngine::InitErrorCode::Success ) return static_cast<int>(result);
 
-    // What should main return when result is not Success?
-    // Then: the temporary loop of chapter 6, using engine.GetMainWindow()
-    switch ( result )
-    {
-    case GEngine::InitErrorCode::GLFW_InitFailed:
-        std::cerr << std::format( "GLFW Init failed" ) << std::endl;
-        return static_cast<int>(result);
-    case GEngine::InitErrorCode::GLFW_WindowFailed:
-        std::cerr << std::format( "Window creation failed" ) << std::endl;
-        return static_cast<int>(result);
-    case GEngine::InitErrorCode::GLAD_Failed:
-        std::cerr << std::format( "GLAD failed" ) << std::endl;
-        return static_cast<int>(result);
-    }
-
-    int number{ 52 };
-    logger.SetMinLogLevel( ELogLevel::Debug );
-    LogDefault( ELogLevel::Trace, "Test Trace Log" );
-    LogDefault( ELogLevel::Debug, "Test Debug Log: {1} | {0} | {2}", "안녕", "Hello World", number );
-    LogDefault( ELogLevel::Info, "Test Info Log" );
-    LogDefault( ELogLevel::Warning, "Test Warning Log" );
-    LogDefault( ELogLevel::Error, "Test Error Log" );
-    LogDefault( ELogLevel::Fatal, "Test Fatal Log" );
-    LogDefault( ELogLevel::Trace, "Test Trace Log" );
-    LogDefault( ELogLevel::Info, "Test Info Log" );
-
+    // Set callback functions
     engine.SetCallback_FramebufferSize( cbFramebufferSize );
     engine.SetCallback_Update( cbUpdate );
 
@@ -91,9 +61,4 @@ void cbUpdate( float delta_time )
     else b                               = glm::clamp( b - delta_time * 0.25f, 0.f, 1.f );
 
     glClearColor( r, g, b, 0.0f );
-}
-
-void cbSetError( int error_code, const char* description )
-{
-    std::cerr << std::format( "Error[{:}]: {}", error_code, description ) << std::endl;
 }

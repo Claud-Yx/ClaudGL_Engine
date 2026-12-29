@@ -1,7 +1,12 @@
 ﻿#pragma once
 
 #include <array>
+
+#include "Core/LogCategory.h"
 #include "Enum/InputKeys.h"
+
+DECLARE_LOG_CATEGORY( InputManager );
+#define LogInputManager(Level, Message, ...) LOG_THIS(Level, logInputManager, Message, __VA_ARGS__)
 
 class MInputManager
 {

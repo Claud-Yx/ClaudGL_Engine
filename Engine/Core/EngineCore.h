@@ -1,6 +1,13 @@
 ﻿#pragma once
+#include "LogCategory.h"
 
 class MInputManager;
+
+// Log
+DECLARE_LOG_CATEGORY( GLFW );
+#define LogGLFW(Level, Message, ...) LOG_THIS(Level, logGLFW, Message, __VA_ARGS__)
+DECLARE_LOG_CATEGORY( Core );
+#define LogCore(Level, Message, ...) LOG_THIS(Level, logCore, Message, __VA_ARGS__)
 
 class GEngine
 {
@@ -30,7 +37,7 @@ public:
 
     void        SetCallback_Update( std::function<void( float )> func );
     void        SetCallback_FramebufferSize( GLFWframebuffersizefun func );
-    static void SetCallback_SetError( GLFWerrorfun func );
+    static void SetError( int error_code, const char* description );
 
     void Run();
     void Shutdown();

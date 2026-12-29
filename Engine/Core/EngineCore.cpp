@@ -1,8 +1,15 @@
 ﻿#include "pch.h"
 #include "EngineCore.h"
 #include "Manager/InputManager.h"
+#include "Core/Logger.h"
 
 #include <utility>
+
+#include "LogCategory.h"
+
+// Log
+DEFINE_LOG_CATEGORY( GLFW, Info );
+DEFINE_LOG_CATEGORY( Core, Info );
 
 GEngine::~GEngine()
 {
@@ -27,28 +34,39 @@ MInputManager* GEngine::GetInputManager()
 
 GEngine::InitErrorCode GEngine::Init( GLint version_major, GLint version_minor, int width, int height, const char* title, GLFWmonitor* monitor, GLFWwindow* share )
 {
-    if ( glfwInit() == GLFW_FALSE ) return InitErrorCode::GLFW_InitFailed;
+    glfwSetErrorCallback( SetError );
+
+    if ( glfwInit() == GLFW_FALSE )
+    {
+        LogGLFW( Fatal, "GLFW init failed" );
+        return InitErrorCode::GLFW_InitFailed;
+    }
+    LogGLFW( Info, "GLFW init succeeded" );
     _is_glfw_initialized = true;
 
     glfwWindowHint( GLFW_CONTEXT_VERSION_MAJOR, version_major );
     glfwWindowHint( GLFW_CONTEXT_VERSION_MINOR, version_minor );
     glfwWindowHint( GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE );
 
-    _main_window = glfwCreateWindow( width, height, title, monitor, share );
+    _main_window = glfwCreateWindow( width, height, title, nullptr, share );
     if ( not _main_window )
     {
         // Undo what Init() has done so far: GLFW is up, the window is not
+        LogGLFW( Fatal, "Window creation failed" );
         Shutdown();
         return InitErrorCode::GLFW_WindowFailed;
     }
+    LogGLFW( Info, "Window is successfully created" );
 
     glfwMakeContextCurrent( _main_window );
     if ( not gladLoadGLLoader( reinterpret_cast<GLADloadproc>(glfwGetProcAddress) ) )
     {
         // Undo what Init() has done so far: GLFW and the window are both up
+        LogCore( Fatal, "GLAD failed" );
         Shutdown();
         return InitErrorCode::GLAD_Failed;
     }
+    LogCore( Info, "GLAD succeeded" );
 
     // Set engine pointer into window user pointer
     glfwSetWindowUserPointer( _main_window, this );
@@ -56,8 +74,9 @@ GEngine::InitErrorCode GEngine::Init( GLint version_major, GLint version_minor, 
     // Init managers
     _input_manager = std::make_unique<MInputManager>();
     glfwSetKeyCallback( _main_window, MInputManager::cbSetKey );
+    LogInputManager( Info, "InputManager is successfully initialized" );
 
-
+    LogCore( Info, "Success engine initializing" );
     return InitErrorCode::Success;
 }
 
@@ -71,13 +90,16 @@ void GEngine::SetCallback_FramebufferSize( GLFWframebuffersizefun func )
     glfwSetFramebufferSizeCallback( _main_window, func );
 }
 
-void GEngine::SetCallback_SetError( GLFWerrorfun func )
+void GEngine::SetError( int error_code, const char* description )
 {
-    glfwSetErrorCallback( func );
+    LogGLFW( Error, "[{:}]: {}", error_code, description );
 }
 
 void GEngine::Run()
 {
+    if ( not _on_Update )
+        LogCore( Warning, "Update callback is NULL" );
+
     while ( _is_running and not glfwWindowShouldClose( _main_window ) )
     {
         // Get delta time
@@ -103,6 +125,11 @@ void GEngine::Run()
 
 void GEngine::Shutdown()
 {
+    if ( not _is_glfw_initialized &&
+        not _main_window &&
+        not _input_manager )
+        return;
+
     // Remove callback
     if ( _main_window )
     {
@@ -120,6 +147,8 @@ void GEngine::Shutdown()
         glfwTerminate();
         _is_glfw_initialized = false;
     }
+
+    LogCore( Info, "Success shutting engine down" );
 }
 
 void GEngine::RequestQuit()
