@@ -20,6 +20,13 @@ must hold on both are written here.
   for one (`std::numbers`, designated initializers, `std::format`, `std::source_location`, `using enum`,
   `std::span`, concepts). Suggest at most one per lesson. No modules, coroutines or a switch to
   `/std:c++latest` unless Claud brings it up.
+- **Handouts are self-contained** (Claud, 2026-12-29; applied to every lesson, 1-1 to 2-2): they never refer
+  to the state of the real engine code. The last two chapters print the starting code and the finished code,
+  kept in `Docs/Handouts/src/code/<lesson>/{start,final}` and compiled and run before they are printed
+  (MinGW-w64 GCC and Wine, not MSVC). The starting code of a lesson is the finished code of the lesson
+  before it (2-1 only drops the file test of 1-7 from `main.cpp`), so the handout code is one line of
+  code of its own. It is not Claud's engine code: names and details differ, and a change to a `final`
+  tree has to be carried into every later lesson's trees.
 - **Handouts are not personalized**: they must stay usable by anyone. No analogies or examples drawn from
   Claud's personal background, and Claud's own deviations (renames, extra experiments, skipped missions)
   are recorded in this file, not in the handouts. Such analogies are for chat only, when Claud asks
@@ -112,17 +119,20 @@ function reference cards, worked examples and figures, and no quotes of the firs
 On 2026-11-19 all eight handouts (1-1 to 1-7 and 2-1) got the clearer mission format: each mission step
 states the task and a "통과" condition, and a last chapter "할 일 목록" spells the missions out as task
 lists, with default choices for the lesson's decisions where it has any.
+On 2026-12-29 all nine handouts (1-1 to 2-2) were made self-contained (see Working Agreements): wording addressed
+to one reader and every reference to the engine folder were removed, and each got the two code chapters.
+Chapter and mission numbers of the earlier chapters did not change.
 
-- [x] 1-1 Project setup, window creation, GEngine singleton (handout v5; code at tag `lesson-1-1`,
+- [x] 1-1 Project setup, window creation, GEngine singleton (handout v6; code at tag `lesson-1-1`,
   2026-11-17. Mission 7 "break it on purpose" and the first-pass comparison were not done)
-- [x] 1-2 Game Loop + Delta Time (handout v6; code at tag `lesson-1-2`, 2026-11-17. The 2-second
+- [x] 1-2 Game Loop + Delta Time (handout v7; code at tag `lesson-1-2`, 2026-11-17. The 2-second
   color cycle was skipped on purpose: `cbUpdate` takes absolute time from `GEngine::GetElapsedTime()`
   instead of accumulating dt)
-- [x] 1-3 Input System (handout v6; code at tag `lesson-1-3`, 2026-11-18; the EKey list in
+- [x] 1-3 Input System (handout v7; code at tag `lesson-1-3`, 2026-11-18; the EKey list in
   `InputKeys.h` is kept, not retyped. Two items the handouts leave for 1-4 are already done:
   `cbSetKey` checks both ends of the key range with `IsValidKey`, and `GEngine::Stop()` exists and
   the client quits on Esc)
-- [x] 1-4 Init failure and shutdown handling (handout v4; code at tag `lesson-1-4`, 2026-11-19.
+- [x] 1-4 Init failure and shutdown handling (handout v5; code at tag `lesson-1-4`, 2026-11-19.
   `Shutdown()` detaches the window's callbacks, then releases the input manager, the window and GLFW
   in that order, and is safe to call twice; a
   failed `Init` calls it before returning. The last cleanup was written by the assistant at Claud's
@@ -130,7 +140,7 @@ lists, with default choices for the lesson's decisions where it has any.
   and the error codes `GLFW_InitFailed` / `GLFW_WindowFailed` / `GLAD_Failed`. None of the nine small
   items of section 6.4 was done: first-frame dt, dt cap, vsync, an "is the key down" query, `const` on
   the queries, the Release link input. Later handouts may assume some of them)
-- [x] 1-5 Logger (handout v4; code at tag `lesson-1-5`, 2026-12-29. Where the code differs from the
+- [x] 1-5 Logger (handout v5; code at tag `lesson-1-5`, 2026-12-29. Where the code differs from the
   handout: calls go through one macro per category, `LogCore`, `LogGLFW`, `LogInputManager`, `LogLogger`
   and `LogDefault`, each taking `( Level, Message, ... )` with a bare level name such as `Info`, and all of
   them expand to `LOG_THIS`. A category is a `constinit FLogCategory` object, declared with
@@ -140,16 +150,16 @@ lists, with default choices for the lesson's decisions where it has any.
   projects compile with `/utf-8`. Left as is: `Log()` does not read `_is_color_enabled` yet, so color codes
   are written even when the output is not a console, and nothing uses the `Windows` category. The Release
   x64 link input, one of the 1-4 leftovers, was added here)
-- [ ] 1-6 Assert and error policy (handout v4)
-- [ ] 1-7 Files and paths (handout v3, written 2026-11-18, wording made impersonal 2026-12-29. New declarations: `namespace FileSystem` with
+- [ ] 1-6 Assert and error policy (handout v5; chapters 14 and 15 are the starting and finished code)
+- [ ] 1-7 Files and paths (handout v5, written 2026-11-18, made self-contained 2026-12-29. New declarations: `namespace FileSystem` with
   `Init`, `GetAssetRoot`, `GetAssetPath`, `ReadText`, `ReadBinary` in `Engine/Core/FileSystem.h`)
-- [ ] 2-1 OpenGL as a state machine (handout v3, written 2026-11-18, wording made impersonal 2026-12-29. Names in it are examples:
+- [ ] 2-1 OpenGL as a state machine (handout v5, written 2026-11-18, made self-contained 2026-12-29. Names in it are examples:
   `cbGLDebugMessage`, a wrap list in `Docs/WrapList.md`)
-- [ ] 2-2 First triangle (handout v2, written 2026-12-27 ahead of time, wording made impersonal 2026-12-29, before the code reached it. GL behaviour is
-  stated from the 4.6 core spec and `glad.h`, not checked by a build. Shader sources are string literals; files and
+- [ ] 2-2 First triangle (handout v4, written 2026-12-27 ahead of time, made self-contained 2026-12-29, before the code reached it. GL behaviour is
+  stated from the 4.6 core spec and `glad.h`, the finished code was built with MinGW, not MSVC. Shader sources are string literals; files and
   uniforms stay in 2-4. Ten missions, the last one adds a per-vertex color attribute. Names in it are examples:
   `CompileShader`, `LinkProgram`, `g_triangle_vao`)
-- [ ] **Next**: 1-6 with handout v4. Write the bodies yourself. Variable and function names may differ
+- [ ] **Next**: 1-6 with handout v5. Write the bodies yourself. Variable and function names may differ
   from the handouts and the first pass on purpose (renaming is a way to avoid just typing out the
   handout), so do not flag such differences; map the names when reading a later handout. So far:
   `GetMainWindow()` is `GetWindow()`, `SetUpdateCallback` is `SetCallback_Update`,

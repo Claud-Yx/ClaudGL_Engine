@@ -1,7 +1,8 @@
 """Lesson 1-4 -- init failure and shutdown (mission-style handout, lecture format).
 
-The engine code this lesson works on is written by Claud in lessons 1-1 to 1-3,
-so the handout points at it by function name, never by line number.
+Self-contained: the lesson starts from the code printed in chapter 14 (the
+final code of lesson 1-3) and ends at the code printed in chapter 15. It never
+refers to the state of the real engine folder.
 
 Version 4 (2026-11-19): the reader found the missions vague and scattered.
 Each mission step now states what must be done as plain statements and ends
@@ -9,6 +10,14 @@ with a "통과" (pass) condition, and a new last chapter 13 "할 일 목록" spe
 every mission out as a task list with a way to check each task, plus a default
 choice for each decision of 6.2 for when the reader is stuck. Chapters 1 to 12
 keep their numbers; the eight mission steps keep their numbers and meaning.
+
+Version 5 (2026-12-29): self-contained and impersonal. The "your code" tables
+now point at the start code of chapter 14, header and project-file line numbers
+are gone, and two chapters are new: 14 "시작 코드" and 15 "완성 코드". Chapters
+1 to 13 and the eight missions keep their numbers. The code lives in
+src/code/1-4/{start,final}; it was compiled with MinGW-w64 GCC 13 and run
+under Wine (including the 9.9 request and the forced GLAD failure), not built
+with MSVC.
 
 Run:  python -I src/lesson_1_4.py      (from Docs/Handouts, with the handout venv)
 """
@@ -29,8 +38,6 @@ ME = lesson("1-4")
 OUT_PDF = ROOT / handout_name(ME["id"])
 OUT_HTML = ROOT / "_build" / "lesson_1_4.html"
 
-# Library headers (include/GLFW, include/glad) and project files were read on this day.
-READ_DATE = "2026-11-16"
 
 CHECK_HEADER = ["확인할 것", "볼 자리", "왜 문제인가"]
 
@@ -42,18 +49,19 @@ COVER = cover(
     [
         ("목표 결과물", "`Init`이 실패하면 원인이 보이고 0이 아닌 종료 코드로 끝난다. 창을 닫으면 창과 GLFW가 해제된다"),
         ("핵심 개념", "실패 확인과 보고 · 반쯤 된 초기화 되돌리기 · 종료 경로와 순서 · 자원의 주인 · 값 초기화"),
-        ("선수 지식", "1-1 〜 1-3강을 끝낸 네 코드. 1-5강(Logger)은 먼저 끝냈어도, 아직이어도 된다 (2.3절)"),
+        ("선수 지식", "1-1 〜 1-3강의 내용. 1-5강(Logger)은 먼저 끝냈어도, 아직이어도 된다 (2.3절)"),
         ("예상 시간", f"읽기 1시간 + 구현 2시간 남짓 (계획서 기준 {ME['hours']}시간). 6.4절의 작은 정리는 따로 1 〜 2시간"),
         ("건드릴 파일", "`Engine/Core/EngineCore.h`·`.cpp`, `Engine/Manager/InputManager.h`·`.cpp`, `Client/main.cpp`"),
-        ("코드 기준", f"1-1 〜 1-3강을 끝낸 뒤 네가 가진 코드. 라이브러리 헤더와 프로젝트 설정은 {READ_DATE}에 읽음"),
+        ("코드 기준", "자료 안의 코드만 쓴다. 14장의 시작 코드에서 출발해 15장의 완성 코드로 끝난다"),
     ],
     note=("읽는 법",
-          "엔진 코드는 네가 직접 쓴 것이라 줄 번호 대신 함수 이름(`Init`, `Run`, `main`)으로 가리킨다. “네 코드에서 확인할 것” "
-          "표를 네 코드와 맞춰 보는 일이 첫 미션이다. 2 〜 5장이 개념과 함수 설명이고, 6장에서 모양을 정한 뒤 7장의 "
+          "엔진 코드는 함수 이름(`Init`, `Run`, `main`)으로 가리킨다. “시작 코드에서 확인할 것” "
+          "표를 14장의 시작 코드와 맞춰 보는 일이 첫 미션이다. 2 〜 5장이 개념과 함수 설명이고, 6장에서 모양을 정한 뒤 7장의 "
           "미션을 순서대로 한다. 미션이 무엇을 하라는 것인지 분명하지 않으면 13장의 할 일 목록을 본다. 코드 블록은 "
-          "완성본이 아니다."),
+          "완성본이 아니다. 완성 코드는 맨 뒤 15장에 있으니 미션을 해 본 뒤에 본다."),
     toc=["왜 필요한가", "초기화는 실패할 수 있다", "반쯤 된 초기화 되돌리기", "종료 경로", "자원의 주인과 값 초기화",
-         "설계", "구현 미션", "흔한 함정", "완료 기준", "생각해 볼 질문", "해설", "용어집", "할 일 목록"],
+         "설계", "구현 미션", "흔한 함정", "완료 기준", "생각해 볼 질문", "해설", "용어집", "할 일 목록", "시작 코드",
+         "완성 코드"],
 )
 
 # --------------------------------------------------------------------------
@@ -175,8 +183,8 @@ FIG_OWNER = (
 ch1 = chapter(1, "왜 필요한가", [
     h3("1.1", "실패해도 계속 간다"),
     p("1-1강에서 쓴 `Init`은 GLFW를 켜고, 창을 만들고, 컨텍스트를 연결하고, GLAD로 함수 주소를 채운다. 이 가운데 "
-      "실패할 수 있는 호출이 셋인데 1-1강은 마지막 하나만 확인하게 했다 (1-1강 8.2절). 네 코드가 실제로 어떤지부터 본다."),
-    keep(h4("네 코드에서 확인할 것"),
+      "실패할 수 있는 호출이 셋인데 1-1강은 마지막 하나만 확인하게 했다 (1-1강 8.2절). 14장의 시작 코드가 실제로 어떤지부터 본다."),
+    keep(h4("시작 코드에서 확인할 것 (14장)"),
     table([33, 27, 40], CHECK_HEADER, [
         ["`glfwInit()`의 반환값을 받는가", "`GEngine::Init`의 첫 GLFW 호출", "버리고 있다면 GLFW 초기화가 실패해도 다음 줄로 간다"],
         ["`glfwCreateWindow()`의 결과를 검사하는가", "`Init`에서 `_main_window`에 넣는 줄",
@@ -186,7 +194,7 @@ ch1 = chapter(1, "왜 필요한가", [
     ], cell_cls=["lab", "", ""])),
 
     h3("1.2", "끝나도 치우지 않는다"),
-    keep(h4("네 코드에서 확인할 것"),
+    keep(h4("시작 코드에서 확인할 것 (14장)"),
     table([33, 27, 40], CHECK_HEADER, [
         ["`Run()`이 돌아온 뒤 무엇을 하는가", "`main`의 `engine.Run()` 다음 줄",
          "바로 `main`이 끝난다면 창과 GLFW를 되돌리는 코드가 지나갈 자리가 없다"],
@@ -238,11 +246,11 @@ ch2 = chapter(2, "초기화는 실패할 수 있다", [
         "`glfwGetProcAddress`)은 전부 `GLFW_NOT_INITIALIZED` 오류를 내고 아무 일도 하지 않는다. 창은 `nullptr`이 된다.",
         "**`glfwCreateWindow`만 실패해도** `_main_window`는 `nullptr`이다. 현재 컨텍스트가 없으니 `glfwGetProcAddress`가 "
         "`GLFW_NO_CURRENT_CONTEXT` 오류를 내고 함수 주소 대신 `nullptr`을 돌려준다.",
-        "**어느 쪽이든** GLAD는 첫 함수(`glGetString`)의 주소를 얻지 못하면 바로 0을 돌려준다"
-        "(`include/glad/glad.c:1806` 〜 `:1807`). 그래서 하나뿐인 확인에 걸려 `Fail`이 나간다.",
+        "**어느 쪽이든** GLAD는 첫 함수(`glGetString`)의 주소를 얻지 못하면 바로 0을 돌려준다. "
+        "그래서 하나뿐인 확인에 걸려 `Fail`이 나간다.",
     ]),
-    p("결과적으로 서로 다른 세 가지 실패가 `main`에는 똑같은 값 하나로 보인다. 이 흐름은 GLFW 헤더의 설명과 glad 소스를 "
-      "따라 읽은 것이고 실행해서 확인하지는 않았다. 1-1강에서 9.9를 요청해 보았을 때 본 것과 맞는지 비교해 본다. "
+    p("결과적으로 서로 다른 세 가지 실패가 `main`에는 똑같은 값 하나로 보인다. 시작 코드에 OpenGL 9.9를 요청해 "
+      "실행하면 창은 `nullptr`이고 `Init`은 `Fail`을 돌려준다. 1-1강 미션 7에서 9.9를 요청해 보았을 때 적은 것과 견주어 본다. "
       "`main`이 `Init`의 결과를 보지 않고 `Run()`을 부른다면 더 나쁘다. 루프 조건의 `glfwWindowShouldClose`에 "
       "`nullptr`이 넘어간다."),
 
@@ -261,8 +269,7 @@ ch2 = chapter(2, "초기화는 실패할 수 있다", [
        returns="전에 달려 있던 콜백. 없었으면 `nullptr`. 이 함수 자체는 오류를 내지 않는다",
        notes=[("부르는 순서", "`glfwInit()`보다 먼저 불러도 되는 몇 안 되는 함수다. 먼저 달아야 초기화 실패의 이유를 받는다"),
               ("콜백이 불리는 때", "GLFW 함수가 오류를 낸 그 자리에서, 그 함수가 실패를 돌려주기 전에 불린다"),
-              ("남는 기간", "한 번 달면 `glfwTerminate()` 뒤에도 달려 있다"),
-              ("선언된 곳", "`include/GLFW/glfw3.h:1590` (콜백 타입), `:2503`")],
+              ("남는 기간", "한 번 달면 `glfwTerminate()` 뒤에도 달려 있다")],
        lib="GLFW 3.4"),
     fn("glfwGetError", "int glfwGetError(const char** description);",
        "이 스레드에서 마지막으로 난 오류의 코드를 돌려주고, 그 기록을 지운다.",
@@ -271,7 +278,7 @@ ch2 = chapter(2, "초기화는 실패할 수 있다", [
                "`nullptr`이 들어간다. 이 함수 자체는 오류를 내지 않는다",
        notes=[("주의", "한 번 읽으면 지워진다. 같은 오류를 두 번 읽을 수 없다. 받은 문자열은 GLFW의 것이라 직접 해제하지 "
                        "않으며, 다음 오류가 나거나 `glfwTerminate()`가 불릴 때까지만 유효하다"),
-              ("선언된 곳", "`include/GLFW/glfw3.h:2457`. `glfwInit()` 전에도 부를 수 있다. GLFW 3.3에서 생겼다")],
+              ("부를 수 있는 때", "`glfwInit()` 전에도 부를 수 있다. GLFW 3.3에서 생겼다")],
        lib="GLFW 3.4"),
     keep(table([22, 39, 39], ["", "오류 콜백", "`glfwGetError`"], [
         ["언제 알게 되나", "오류가 난 그 자리에서", "내가 물어볼 때"],
@@ -285,7 +292,7 @@ ch2 = chapter(2, "초기화는 실패할 수 있다", [
         ["`GLFW_VERSION_UNAVAILABLE`", "`0x00010007`", "요청한 버전을 드라이버가 만들지 못한다"],
         ["`GLFW_PLATFORM_ERROR`", "`0x00010008`", "운영체제나 드라이버 쪽에서 난 오류"],
     ], cell_cls=["lab", "c", ""], compact=True),
-    p("다섯 상수는 `include/GLFW/glfw3.h:681` 〜 `:762`에 설명과 함께 정의되어 있다.")),
+    p("다섯 상수는 GLFW의 헤더 `glfw3.h`에 설명과 함께 정의되어 있다.")),
     box("ex", "예시: OpenGL 3.9를 요청했을 때 콜백이 받는 것", [
         p("OpenGL 3.x는 3.3에서 끝났다. 3.9는 있었던 적이 없는 버전이다. 힌트로 3과 9를 주고 `glfwCreateWindow`를 부르면 "
           "GLFW가 드라이버에 묻기 전에 값을 거르고, 콜백을 부른 다음 `nullptr`을 돌려준다. 콜백이 받은 두 인자를 찍으면 이렇다."),
@@ -293,7 +300,7 @@ ch2 = chapter(2, "초기화는 실패할 수 있다", [
                 title="출력 (찍는 형식과 설명 문구는 예시)"),
         p("앞의 숫자가 `error_code`(표의 `GLFW_INVALID_VALUE`)이고 뒤의 문장이 `description`이다. 문장은 GLFW 버전에 따라 "
           "달라질 수 있으므로 코드에서 오류를 가릴 때는 숫자를 쓴다. 미션에서 쓸 9.9는 다르게 온다. 앞으로 나올 버전일 "
-          "수도 있어서 GLFW가 거르지 못하고 `GLFW_VERSION_UNAVAILABLE`이 된다 (`include/GLFW/glfw3.h:746` 〜 `:749`)."),
+          "수도 있어서 GLFW가 거르지 못하고 `GLFW_VERSION_UNAVAILABLE`이 된다."),
     ]),
     p("받은 이유를 어디에 찍는가는 지금 가진 수단에 달렸다. 1-5강을 먼저 끝냈다면 로그 매크로를 쓴다. 아직이면 "
       "`std::cerr`로 찍어 두고 1-5강에서 바꾼다. `std::cerr`는 쓸 때마다 바로 내보내는 스트림이라, 찍은 직후에 "
@@ -442,8 +449,7 @@ ch4 = chapter(4, "종료 경로", [
        returns="없다",
        fails="GLFW가 초기화되지 않았으면 `GLFW_NOT_INITIALIZED` 오류가 난다",
        notes=[("깃발을 읽는 쪽", "`glfwWindowShouldClose()`. 루프가 이 값을 보고 스스로 끝나야 한다 (1-1강 6장)"),
-              ("쓰임새 둘", "코드에서 “끝내자”고 알릴 때 올린다. 사용자가 누른 닫기를 무르고 싶을 때 내린다"),
-              ("선언된 곳", "`include/GLFW/glfw3.h:3306`")],
+              ("쓰임새 둘", "코드에서 “끝내자”고 알릴 때 올린다. 사용자가 누른 닫기를 무르고 싶을 때 내린다")],
        lib="GLFW 3.4"),
     box("ex", "예시: 닫기 요청을 무르기", [
         code(r"""
@@ -475,8 +481,7 @@ glfwSetWindowShouldClose( window, GLFW_FALSE );   // take the request back, e.g.
        notes=[("파괴된 뒤", "그 창의 콜백은 더 불리지 않는다. 그 컨텍스트가 메인 스레드의 현재 컨텍스트였다면 연결을 "
                           "먼저 풀고 파괴한다"),
               ("부르면 안 되는 곳", "콜백 안. 키 콜백에서 곧바로 창을 파괴할 수 없다는 뜻이다. 메인 스레드에서만 부른다"),
-              ("짝이 되는 함수", "`glfwCreateWindow()`. `glfwTerminate()`보다 앞에 부른다"),
-              ("선언된 곳", "`include/GLFW/glfw3.h:3264`")],
+              ("짝이 되는 함수", "`glfwCreateWindow()`. `glfwTerminate()`보다 앞에 부른다")],
        lib="GLFW 3.4"),
     fn("glfwTerminate", "void glfwTerminate(void);",
        "GLFW 라이브러리를 끝낸다. 남아 있는 창과 커서를 모두 파괴하고, 바꿔 둔 감마 램프를 되돌리고, GLFW가 잡고 있던 "
@@ -487,8 +492,7 @@ glfwSetWindowShouldClose( window, GLFW_FALSE );   // take the request back, e.g.
                             "필요가 없다. 실패를 돌려주기 전에 GLFW가 스스로 불렀다"),
               ("부른 뒤", "`glfwInit()`을 다시 성공시키기 전까지 대부분의 GLFW 함수가 `GLFW_NOT_INITIALIZED` 오류를 낸다"),
               ("두 번 부르면", "아무 일도 없다. GLFW가 초기화되지 않은 상태에서는 아무것도 하지 않는다"),
-              ("부르면 안 되는 곳", "콜백 안, 그리고 메인 스레드가 아닌 스레드"),
-              ("선언된 곳", "`include/GLFW/glfw3.h:2254`")],
+              ("부르면 안 되는 곳", "콜백 안, 그리고 메인 스레드가 아닌 스레드")],
        lib="GLFW 3.4"),
     p("`glfwTerminate()`가 남은 창을 스스로 파괴하므로 `glfwDestroyWindow()`를 빼도 창은 사라진다. 그래도 직접 "
       "파괴하면 순서가 코드에 드러나고, Part 2에서 GL 객체를 지울 자리(창을 파괴하기 직전)가 분명해진다. 표의 5번은 "
@@ -515,7 +519,7 @@ glfwSetWindowShouldClose( window, GLFW_FALSE );   // take the request back, e.g.
         ["`std::abort()`, 접근 위반, 잡지 않은 예외", "실행 안 됨", "안 불린다", "안 불린다"],
         ["콘솔 창을 닫음, 작업 관리자", "실행 안 됨", "안 불린다", "기대할 수 없다"],
     ], cell_cls=["lab", "c", "c", "c"]),
-    p("Client는 콘솔 프로그램이라(`Client/Client.vcxproj:142`) 창이 둘 뜬다. GLFW 창의 닫기 단추는 첫째 길로 가고, "
+    p("Client는 콘솔 프로그램이라(1-1강 16.1절의 하위 시스템) 창이 둘 뜬다. GLFW 창의 닫기 단추는 첫째 길로 가고, "
       "콘솔 창의 닫기 단추는 넷째 길로 간다. 넷째 길에서는 `Shutdown()`이 불리지 않는다. 그래서 정리 코드는 "
       "“불리면 좋은 것”이지 “반드시 불리는 것”이 아니다. 잃으면 안 되는 것(로그의 flush)은 그때그때 해 둔다 (1-5강 5.2절)."),
     box("ue", None,
@@ -526,9 +530,9 @@ glfwSetWindowShouldClose( window, GLFW_FALSE );   // take the request back, e.g.
 
 ch5 = chapter(5, "자원의 주인과 값 초기화", [
     h3("5.1", "누가 주인인가"),
-    p("주인(owner)은 그 자원을 놓아 줄 책임이 있는 쪽이다. `Init`이 만든 것 셋을 누가 들고 있는지, 네 `GEngine`의 "
+    p("주인(owner)은 그 자원을 놓아 줄 책임이 있는 쪽이다. `Init`이 만든 것 셋을 누가 들고 있는지, 시작 코드의 `GEngine`의 "
       "멤버 선언에서 찾아본다."),
-    keep(h4("네 코드에서 확인할 것"),
+    keep(h4("시작 코드에서 확인할 것 (14장)"),
     table([22, 28, 50], ["자원", "볼 자리", "왜 문제인가"], [
         ["`MInputManager`", "`_input_manager`의 타입 (1-3강)",
          "`unique_ptr`라면 타입이 주인임을 말해 준다. 다만 놓이는 때가 `~GEngine()`, 곧 `main`이 끝난 뒤다"],
@@ -548,7 +552,7 @@ ch5 = chapter(5, "자원의 주인과 값 초기화", [
                           "주인 자리만 내놓는다 · `if ( ptr )` 비어 있는지 본다"),
               ("놓는 때", "소멸자, `reset()`, 다른 값을 대입받을 때. 비어 있으면(`nullptr`) 삭제자를 부르지 않는다"),
               ("복사와 이동", "복사할 수 없다. `std::move`로 주인 자리를 넘길 수만 있다"),
-              ("선언된 곳", "`<memory>` (C++11)")],
+              ("헤더", "`<memory>` (C++11)")],
        lib="C++ 표준 라이브러리"),
     box("ex", "예시: `fclose`로 놓아야 하는 `FILE*`", [
         code(r"""
@@ -598,7 +602,7 @@ PadCtor c{};    // the written constructor runs, nothing is zeroed:  c.keys = { 
           "`std::array<bool, 4>`는 `bool` 넷을 그대로 담은 구조체라서 스스로 0으로 채워 주는 생성자가 없다. 빈 채로 "
           "시작하는 `std::vector`와 다른 점이다."),
     ]),
-    keep(h4("네 코드에서 확인할 것"),
+    keep(h4("시작 코드에서 확인할 것 (14장)"),
     table([33, 27, 40], CHECK_HEADER, [
         ["두 배열의 선언에 초기값이 있는가", "`MInputManager`의 `_current_keys`, `_previous_keys`",
          "없다면 배열의 처음 내용은 객체를 만드는 표기에 달려 있다"],
@@ -689,8 +693,8 @@ private:
 """, title="Engine/Core/EngineCore.h", tag="sketch"),
 
     keep(h3("6.4", "함께 넘어온 작은 정리"),
-    p("앞 강들이 이 강으로 넘긴 것 가운데 주제 밖의 항목이다 (1.3절). 미션 8에서 다룬다. “볼 자리”는 네 코드의 함수 "
-      "이름이고, 프로젝트 설정만 파일과 줄 번호다."),
+    p("앞 강들이 이 강으로 넘긴 것 가운데 주제 밖의 항목이다 (1.3절). 미션 8에서 다룬다. “볼 자리”는 함수 이름이나 "
+      "설정 이름이다."),
     table([21, 27, 52], ["항목", "볼 자리", "생각할 것"], [
         Group("루프 (1-2강)"),
         ["첫 프레임의 dt", "`Run()`에서 시각을 처음 재는 곳", "첫 dt가 한 프레임 분량이 되려면 루프 직전에 무엇을 해 두는가"],
@@ -701,9 +705,9 @@ private:
         ["“지금 눌려 있는가”", "`MInputManager`의 조회 함수 셋", "함수 이름, 그리고 Pressed·Held와의 관계"],
         ["조회 함수의 `const`", "같은 셋, 그리고 `GetInputManager()`", "`GetInputManager()`의 반환 타입은 그대로 두어도 되는가"],
         Group("프로젝트 설정 (1-1강)"),
-        ["Release의 링크 입력", "`Client/Client.vcxproj:144`", "Debug|x64에만 있다. 모든 구성에 한 번에 적는 방법이 있는가"],
+        ["Release의 링크 입력", "Client의 링커 추가 종속성", "Debug|x64에만 있다. 모든 구성에 한 번에 적는 방법이 있는가"],
         ["새로 더한 `.cpp` 항목", "`Engine/Engine.vcxproj`의 `ClCompile` 항목",
-         "네가 더한 파일의 항목이 한 줄인가. 여러 줄이면 그 파일에만 덮어쓴 설정이 붙은 것이다 (속성 창에서 굵게 보인다)"],
+         "앞 강에서 더한 파일의 항목이 한 줄인가. 여러 줄이면 그 파일에만 덮어쓴 설정이 붙은 것이다 (속성 창에서 굵게 보인다)"],
         ["프로젝트 참조", "`ClaudGL_Engine.sln`", "Client의 참조에 Engine을 더한다. 직접 적은 `ClaudGL.lib`는 그 뒤에도 필요한가"],
     ], cell_cls=["lab", "", ""], compact=True)),
     fn("glfwSwapInterval", "void glfwSwapInterval(int interval);",
@@ -713,7 +717,7 @@ private:
        fails="현재 컨텍스트가 없으면 `GLFW_NO_CURRENT_CONTEXT` 오류가 난다. `glfwMakeContextCurrent()` 뒤에 불러야 한다",
        notes=[("부르지 않으면", "GLFW는 컨텍스트를 만들 때 이 값을 건드리지 않는다. 플랫폼과 드라이버의 기본값을 따른다"),
               ("주의", "드라이버가 요청을 따르지 않을 수 있다. 그래픽 제어판에서 수직 동기를 강제로 켜거나 끈 경우가 그렇다"),
-              ("선언된 곳", "`include/GLFW/glfw3.h:6210`. 기본 설명은 1-2강에 있다")],
+              ("기본 설명", "1-2강 5.2절")],
        lib="GLFW 3.4"),
     box("ex", "예시: 60Hz 모니터에서의 스왑 간격", [
         table([14, 38, 22, 26], ["`interval`", "`glfwSwapBuffers`가 하는 일", "프레임 수의 상한", "한 프레임의 dt"], [
@@ -736,8 +740,8 @@ private:
 
 ch7 = chapter(7, "구현 미션", [
     steps([
-        ("네 코드를 읽고 GLFW 오류 콜백을 단다",
-         "할 일은 둘이다. (가) 네 `Init`, `Run`, `main`을 읽고 1.1절·1.2절·5.1절·5.3절의 표 넷을 채운다. “볼 자리”마다 "
+        ("시작 코드를 읽고 GLFW 오류 콜백을 단다",
+         "할 일은 둘이다. (가) 14장의 `Init`, `Run`, `main`을 읽고 1.1절·1.2절·5.1절·5.3절의 표 넷을 채운다. “볼 자리”마다 "
          "실제 파일과 줄을 적는다. (나) GLFW가 오류를 낼 때마다 오류 코드와 설명을 한 줄로 찍는 함수를 만들어 단다. "
          "**통과:** `Init`에 OpenGL 9.9를 요청하면 그 줄이 찍힌다.",
          ["콜백은 `this`가 없는 함수여야 한다. 1-3강의 `cbSetKey`가 같은 종류였다.",
@@ -769,7 +773,7 @@ ch7 = chapter(7, "구현 미션", [
          "`Run()`이 돌아온 뒤 정리가 불리게 한다. 누가 부르는가는 6.2절의 다섯째 결정이다. 엔진에 루프를 끝내 달라고 "
          "요청하는 함수를 만들고, Client에서 `Esc`를 누르면 그 함수를 부른다. **통과:** 닫기 단추로 끝내도 `Esc`로 "
          "끝내도 같은 정리 코드를 한 번 지나간다.",
-         ["`EKey::Escape`는 이미 있다(`Engine/Enum/InputKeys.h:61`).",
+         ["`EKey::Escape`는 이미 있다(`Engine/Enum/InputKeys.h`).",
           "요청 함수는 깃발만 바꾼다. 창과 GLFW는 루프가 끝난 뒤 정리 코드가 되돌린다 (4.1절)."]),
         ("초기값을 적는다",
          "`MInputManager`의 두 배열 선언에 초기값을 적는다. `GEngine`과 `MInputManager`의 다른 멤버도 훑어, 초기값 없는 "
@@ -898,8 +902,8 @@ ch13 = chapter(13, "할 일 목록", [
     ], cell_cls=["lab", ""], compact=True)),
 
     h3("13.2", "미션별 할 일"),
-    todo("미션 1 — 네 코드를 읽고 GLFW 오류 콜백을 단다", [
-        ["1", "1.1절·1.2절·5.1절·5.3절의 표 넷에서 “볼 자리” 칸마다 네 코드의 파일과 줄 번호를 적는다", "빈 칸이 없다"],
+    todo("미션 1 — 시작 코드를 읽고 GLFW 오류 콜백을 단다", [
+        ["1", "1.1절·1.2절·5.1절·5.3절의 표 넷에서 “볼 자리” 칸마다 시작 코드의 파일과 줄 번호를 적는다", "빈 칸이 없다"],
         ["2", "`GLFWerrorfun` 모양의 함수를 하나 만든다. 받은 오류 코드와 설명 문장을 한 줄로 찍는다", "빌드된다"],
         ["3", "그 함수를 `glfwInit()`이 불리기 전에 `glfwSetErrorCallback`으로 단다", "`Init`에 9.9를 요청하면 그 줄이 찍힌다"],
     ]),
@@ -952,11 +956,62 @@ ch13 = chapter(13, "할 일 목록", [
 ], lead="미션의 문장만으로 무엇을 하라는 것인지 분명하지 않을 때 보는 목록이다. 미션마다 할 일을 한 줄씩 풀고, 됐는지 "
         "보는 법을 옆에 적었다. 어떻게 하는지는 적지 않았다. 그것은 2 〜 5장과 미션의 힌트에 있다.", pb=True)
 
+L = "1-4"
+ch14 = chapter(14, "시작 코드", [
+    p("1-3강의 완성 코드(1-3강 16장)와 같다. `framework.h`, 두 `pch.h`, `InputKeys.h`는 1-1강 16장 그대로이고 이 강에서 "
+      "바뀌지 않는다. 미션 1의 표 넷은 아래 다섯 파일을 읽으며 채운다."),
+    listing(L, "start", "Engine/Core/EngineCore.h"),
+    listing(L, "start", "Engine/Core/EngineCore.cpp"),
+    listing(L, "start", "Engine/Manager/InputManager.h"),
+    listing(L, "start", "Engine/Manager/InputManager.cpp"),
+    listing(L, "start", "Client/main.cpp"),
+    p("이 자료의 코드는 1-4강을 1-5강보다 먼저 하는 순서로 이어진다. 그래서 이 강에서 이유를 찍는 수단은 `std::cerr`이고, "
+      "1-5강의 시작 코드가 이 강의 완성 코드다."),
+], lead="이 강의 미션이 출발하는 상태다. `Init`은 실패할 수 있는 호출 셋 가운데 하나만 확인하고, 끝내는 절차는 없다.",
+    pb=True)
+
+ch15 = chapter(15, "완성 코드", [
+    box("warn", "먼저 해 보고 본다",
+        "7장의 미션을 직접 해 본 뒤에 견주어 보는 용도다. 13.1절의 기본 선택을 따른 한 가지 답이고, 다른 결정을 했다면 "
+        "모양이 다른 것이 맞다."),
+    p("다섯 파일 모두 색이 깔린 줄이 시작 코드에 없던 줄이다."),
+    h3("15.1", "EngineCore"),
+    listing(L, "final", "Engine/Core/EngineCore.h", base="start"),
+    listing(L, "final", "Engine/Core/EngineCore.cpp", base="start"),
+    ul([
+        "**`_is_glfw_ready`가 “어디까지 갔는가”를 든다.** `glfwInit`이 성공한 뒤에만 참이 되고, `Shutdown`은 이 값과 "
+        "`_main_window`를 보고 되돌릴 것만 되돌린다. 그래서 두 번 불러도, 실패한 `Init` 뒤에 불러도 안전하다 (6.3절의 질문).",
+        "**창을 먼저, 입력 관리자를 다음에, GLFW를 마지막에 놓는다.** 창이 사라지면 키 콜백은 더 오지 않으므로, 콜백이 "
+        "죽은 입력 관리자를 건드릴 틈이 없다 (4.2절 끝의 질문).",
+        "**이유는 한 번만 찍힌다.** GLFW가 아는 이유는 오류 콜백이 찍고, 어느 단계인지는 `main`이 찍는다. GLAD의 실패는 "
+        "GLFW 오류가 아니라서 `main`의 한 줄만 나온다.",
+        "**`Init`이 `_is_running`을 다시 켠다.** `RequestQuit`으로 끝낸 뒤 `Shutdown`하고 다시 `Init`해도 루프가 돈다.",
+    ]),
+    h3("15.2", "InputManager"),
+    listing(L, "final", "Engine/Manager/InputManager.h", base="start"),
+    listing(L, "final", "Engine/Manager/InputManager.cpp", base="start"),
+    h3("15.3", "main"),
+    listing(L, "final", "Client/main.cpp", base="start"),
+    keep(h3("15.4", "작은 정리에서 한 것과 미룬 것"),
+    table([30, 14, 56], ["6.4절의 항목", "여기서는", "코드에서 보이는 곳"], [
+        ["첫 프레임의 dt", "했다", "`Run`이 루프 직전에 시각을 한 번 읽어 둔다"],
+        ["dt의 상한", "미뤘다", "아직 dt로 움직이는 것이 없다"],
+        ["수직 동기", "미뤘다", "`glfwSwapInterval` 호출이 없다. 드라이버 설정을 따른다"],
+        ["콜백의 범위 검사", "했다", "`cbSetKey`가 `IsValidKey`로 위아래 범위를 함께 본다"],
+        ["“지금 눌려 있는가”", "미뤘다", "쓰는 곳이 생길 때 함수를 더한다"],
+        ["조회 함수의 `const`", "했다", "조회 함수 셋과 `GetInputManager`에 `const`가 붙었다"],
+        ["프로젝트 설정 셋", "코드 밖", "솔루션에서 직접 고친다. 코드에는 흔적이 없다"],
+    ], cell_cls=["lab", "c", ""], compact=True)),
+    p("시작 코드와 완성 코드는 MinGW-w64의 GCC 13(C++20)으로 경고 없이 컴파일하고 Wine에서 실행해 확인했다. 9.9를 "
+      "요청하면 9장의 두 줄이 찍히고 종료 코드가 1이다. GLAD 분기를 뒤집으면 창과 GLFW를 되돌린 뒤 종료 코드 1로 끝난다. "
+      "`Shutdown`을 두 번 불러도 오류가 찍히지 않고, 닫기 단추와 Esc 모두 종료 코드 0으로 끝난다. MSVC로 빌드해 보지는 않았다."),
+], lead="미션 8까지 끝낸 상태다. 9.9와 뒤집은 조건은 되돌렸다.", pb=True)
+
 if __name__ == "__main__":
     info = build(
         {"title": f"ClaudGL Engine {ME['id']} {ME['title']} v{ME['ver']}",
          "footer": f"ClaudGL Engine · {ME['id']} {ME['title']} · v{ME['ver']}"},
-        COVER, [ch1, ch2, ch3, ch4, ch5, ch6, ch7, ch8, ch9, ch10, ch11, ch12, ch13], OUT_HTML,
+        COVER, [ch1, ch2, ch3, ch4, ch5, ch6, ch7, ch8, ch9, ch10, ch11, ch12, ch13, ch14, ch15], OUT_HTML,
     )
     pages = render(OUT_HTML, OUT_PDF)
     print(f"pdf: {OUT_PDF} ({pages} pages)")

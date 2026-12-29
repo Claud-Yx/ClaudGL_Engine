@@ -12,6 +12,14 @@ chapter leaves no decisions to the reader, so there is no default-choice table.
 Chapters 1 to 14 keep their numbers; the eight mission steps keep their numbers
 and meaning.
 
+Version 6 (2026-12-29): self-contained. The handout no longer points at the
+real repository (commit ids, .vcxproj line numbers, the first-pass tag). The
+project set-up is described by setting name, and two chapters are new: 16
+"시작 코드" (set-up and the files the lesson starts from) and 17 "완성 코드".
+Chapters 1 to 15 and the eight missions keep their numbers. The code lives in
+src/code/1-1/{start,final}; it was compiled with MinGW-w64 GCC 13 and run
+under Wine, not built with MSVC.
+
 Run:  python -I src/lesson_1_1.py      (from Docs/Handouts, with the handout venv)
 """
 from __future__ import annotations
@@ -31,9 +39,6 @@ ME = lesson("1-1")
 OUT_PDF = ROOT / handout_name(ME["id"])
 OUT_HTML = ROOT / "_build" / "lesson_1_1.html"
 
-# Project files (.vcxproj, pch, framework.h, library headers) were read on this day.
-READ_DATE = "2026-11-16"
-BASE_COMMIT = "04083b0"       # the libraries-only baseline this lesson starts from
 
 COVER = cover(
     f"CLAUDGL ENGINE · PART {ME['part']} · {ME['id']} · v{ME['ver']}",
@@ -46,14 +51,15 @@ COVER = cover(
         ("선수 지식", "C++의 클래스, `static`, 포인터와 참조. Visual Studio에서 빌드하고 실행하는 법"),
         ("예상 시간", f"읽기 1시간 + 구현 2시간 (계획서 기준 {ME['hours']}시간)"),
         ("건드릴 파일", "`Engine/Core/EngineCore.h`·`.cpp`(새 파일), `Client/main.cpp`"),
-        ("시작 상태", f"커밋 `{BASE_COMMIT}`: 프로젝트 설정과 외부 라이브러리만 있고 `main`은 비어 있다 ({READ_DATE}에 읽음)"),
+        ("코드 기준", "자료 안의 코드만 쓴다. 16장의 시작 코드에서 출발해 17장의 완성 코드로 끝난다"),
     ],
     note=("읽는 법",
-          "2 〜 3장은 이미 있는 프로젝트 구성을 읽는 장, 4 〜 7장은 이 강에서 쓸 함수와 개념이다. 8장의 모양을 보고 "
-          "9장의 미션을 순서대로 직접 구현한다. 미션이 모호하면 15장의 할 일 목록을 본다. 코드 블록은 완성본이 아니다."),
+          "2 〜 3장은 프로젝트 구성을 읽는 장, 4 〜 7장은 이 강에서 쓸 함수와 개념이다. 8장의 모양을 보고 "
+          "9장의 미션을 순서대로 직접 구현한다. 미션이 모호하면 15장의 할 일 목록을 본다. 완성 코드는 "
+          "맨 뒤 17장에 있으니 미션을 해 본 뒤에 본다."),
     toc=["한 장으로 보기", "프로젝트 두 개와 빌드의 흐름", "외부 라이브러리 셋", "GLFW로 창 만들기",
          "OpenGL 컨텍스트와 함수 로더", "창을 살려 두는 가장 작은 루프", "GEngine 싱글턴", "설계", "구현 미션",
-         "흔한 함정", "완료 기준", "생각해 볼 질문", "해설", "용어집", "할 일 목록"],
+         "흔한 함정", "완료 기준", "생각해 볼 질문", "해설", "용어집", "할 일 목록", "시작 코드", "완성 코드"],
 )
 
 # --------------------------------------------------------------------------
@@ -66,10 +72,10 @@ ch1 = chapter(1, "한 장으로 보기", [
         ("하드웨어 쪽", [("그래픽 드라이버", "OpenGL 4.6의 실제 구현", "dark")]),
     ], "위의 둘은 링크할 때 `Client.exe` 안으로 복사된다. 실행할 때 따로 필요한 `.lib` 파일은 없다."),
     table([24, 76], ["", "무엇이 있는가"], [
-        ["이미 있는 것", "솔루션과 프로젝트 두 개의 설정, `include/`의 외부 라이브러리 헤더, pch 파일들, `Engine/framework.h`, "
-                    "`Engine/Enum/InputKeys.h`(1-3강에서 쓴다), 빈 `main`이 든 `Client/main.cpp`"],
-        ["저장소 밖에 있는 것", "`lib/Debug/x64/glfw3.lib`. 빌드 결과물 폴더라 저장소에 올라가지 않는다. 이 파일이 그 자리에 "
-                        "있어야 링크가 된다 (10장)"],
+        ["시작할 때 있는 것 (16장)", "솔루션과 프로젝트 두 개의 설정, `include/`의 외부 라이브러리 헤더, pch 파일들, "
+                             "`Engine/framework.h`, `Engine/Enum/InputKeys.h`(1-3강에서 쓴다), 빈 `main`이 든 `Client/main.cpp`"],
+        ["따로 받아 두는 것", "`lib/Debug/x64/glfw3.lib`. GLFW가 미리 빌드해 나눠 주는 파일이다. 이 파일이 그 자리에 "
+                       "있어야 링크가 된다 (10장)"],
         ["이 강에서 만드는 것", "`Engine/Core/EngineCore.h`와 `.cpp`의 `GEngine` 클래스, 그리고 `Client/main.cpp`의 내용"],
     ], cell_cls=["lab", ""]),
     flow([
@@ -84,11 +90,11 @@ ch1 = chapter(1, "한 장으로 보기", [
         "세 개가 묶인다. 먼저 무엇이 무엇 위에 얹혀 있는지 본다.")
 
 ch2 = chapter(2, "프로젝트 두 개와 빌드의 흐름", [
-    table([14, 22, 20, 44], ["프로젝트", "종류", "결과물", "설정된 곳"], [
+    table([14, 22, 20, 44], ["프로젝트", "종류", "결과물", "정하는 설정 (프로젝트 속성)"], [
         ["Engine", "정적 라이브러리", "`ClaudGL.lib`",
-         "`Engine/Engine.vcxproj:43` (종류), `:90` (출력 폴더 `lib/Debug/x64/`), `:95` (이름)"],
+         "구성 형식, 출력 디렉터리(`lib/Debug/x64/`), 대상 이름(`ClaudGL`)"],
         ["Client", "실행 파일 (콘솔)", "`Client.exe`",
-         "`Client/Client.vcxproj:43` (종류), `:86` (출력 폴더 `Debug/x64/`), `:142` (콘솔)"],
+         "구성 형식, 출력 디렉터리(`Debug/x64/`), 링커의 하위 시스템(콘솔)"],
     ], cell_cls=["lab", "", "", ""]),
 
     h3("2.1", "소스가 실행 파일이 되기까지"),
@@ -133,10 +139,10 @@ ch2 = chapter(2, "프로젝트 두 개와 빌드의 흐름", [
     ]),
 
     h3("2.3", "Client가 Engine을 찾는 세 가지 설정"),
-    table([22, 44, 34], ["무엇을", "어디에 적혀 있나", "빠지면 나오는 오류"], [
-        ["헤더가 있는 폴더", "`Client/Client.vcxproj:87` — `include\\`와 `Engine\\`", "컴파일 단계 `C1083` (헤더를 열 수 없음)"],
-        ["`.lib`가 있는 폴더", "`Client/Client.vcxproj:88` — `lib\\Debug\\x64\\`", "링크 단계 `LNK1104` (파일을 열 수 없음)"],
-        ["링크할 `.lib` 이름", "`Client/Client.vcxproj:144` — `ClaudGL.lib;glfw3.lib;opengl32.lib`",
+    table([22, 44, 34], ["무엇을", "Client 프로젝트의 설정과 값", "빠지면 나오는 오류"], [
+        ["헤더가 있는 폴더", "포함 디렉터리 — `include\\`와 `Engine\\`", "컴파일 단계 `C1083` (헤더를 열 수 없음)"],
+        ["`.lib`가 있는 폴더", "라이브러리 디렉터리 — `lib\\Debug\\x64\\`", "링크 단계 `LNK1104` (파일을 열 수 없음)"],
+        ["링크할 `.lib` 이름", "링커의 추가 종속성 — `ClaudGL.lib;glfw3.lib;opengl32.lib`",
          "링크 단계 `LNK2019` (확인할 수 없는 외부 기호)"],
     ], cell_cls=["lab", "", ""]),
     box("ex", "예시: 오류 번호로 단계를 가린다", [
@@ -158,17 +164,17 @@ ch2 = chapter(2, "프로젝트 두 개와 빌드의 흐름", [
 #pragma comment(lib, "ClaudGL.lib")
 
 #include "framework.h"
-""", title="Client/pch.h", tag="now", start=1, hl=[3]),
+""", title="Client/pch.h", tag="start", start=1, hl=[3]),
     p("`#pragma comment(lib, …)`는 “이 파일을 컴파일한 결과물에 이 라이브러리를 링크하라는 메모를 남겨라”는 MSVC 전용 "
-      "지시다. `ClaudGL.lib`는 프로젝트 설정(144행)과 이 줄, 두 군데에서 지정되어 있다. 하나만 있어도 된다."),
+      "지시다. `ClaudGL.lib`는 프로젝트 설정(추가 종속성)과 이 줄, 두 군데에서 지정되어 있다. 하나만 있어도 된다."),
 
     h3("2.4", "pch: 미리 컴파일된 헤더"),
     p("`glm`이나 표준 라이브러리 헤더는 크다. `.cpp` 파일마다 이것들을 처음부터 다시 읽으면 빌드가 느려진다. pch는 "
       "자주 쓰는 헤더를 한 번만 컴파일해 결과를 저장해 두고, 다른 파일이 그 결과를 불러다 쓰게 하는 장치다."),
-    table([24, 38, 38], ["역할", "파일", "설정"], [
-        ["만든다 (Create)", "`Engine/pch.cpp`", "`Engine/Engine.vcxproj:181` 〜 `:186`"],
-        ["쓴다 (Use)", "나머지 `.cpp` 전부", "`Engine/Engine.vcxproj:147` 〜 `:148`"],
-        ["쓰지 않는다", "`include/glad/glad.c`", "`Engine/Engine.vcxproj:178` 〜 `:180`"],
+    table([24, 38, 38], ["역할", "파일", "‘미리 컴파일된 헤더’ 설정의 값"], [
+        ["만든다 (Create)", "`Engine/pch.cpp`", "만들기 (`/Yc`). 이 파일에만 따로 준다"],
+        ["쓴다 (Use)", "나머지 `.cpp` 전부", "사용 (`/Yu`). 프로젝트 전체의 값이다"],
+        ["쓰지 않는다", "`include/glad/glad.c`", "미리 컴파일된 헤더 사용 안 함. C 파일이라 C++ pch를 쓸 수 없다"],
     ], cell_cls=["lab", "", ""]),
     code(r"""
 #pragma once
@@ -186,7 +192,7 @@ ch2 = chapter(2, "프로젝트 두 개와 빌드의 흐름", [
 #include <functional>
 
 #include "Enum/InputKeys.h"
-""", title="Engine/framework.h", tag="now", start=1, hl=[5, 6]),
+""", title="Engine/framework.h", tag="start", start=1, hl=[5, 6]),
     p("`Engine/pch.h`는 이 파일 하나를 포함할 뿐이다. 그래서 pch를 쓰는 모든 `.cpp`는 glad, GLFW, GLM과 `<memory>`, "
       "`<string>`, `<functional>`을 이미 본 상태에서 시작한다. 알아 둘 규칙이 둘 있다."),
     ul([
@@ -196,7 +202,7 @@ ch2 = chapter(2, "프로젝트 두 개와 빌드의 흐름", [
         "먼저 포함되어야 한다. 순서를 바꾸면 `glad.h`가 오류를 낸다.",
     ]),
     box("point", None,
-        "Client의 `pch.h`도 `framework.h`를 포함한다(`Client/pch.h:5`). Client 폴더에는 그런 파일이 없으므로, 포함 "
+        "Client의 `pch.h`도 `framework.h`를 포함한다. Client 폴더에는 그런 파일이 없으므로, 포함 "
         "경로에 들어 있는 `Engine\\` 폴더의 것이 잡힌다. 그래서 Client의 모든 파일이 glad와 GLFW를 볼 수 있다. 6장의 임시 "
         "루프를 `main`에 쓸 수 있는 이유다. 편하지만, Part 3에서 끊어야 할 연결이다."),
     box("ue", None,
@@ -226,9 +232,9 @@ ch3 = chapter(3, "외부 라이브러리 셋", [
 typedef void (APIENTRYP PFNGLCLEARPROC)(GLbitfield mask);
 GLAPI PFNGLCLEARPROC glad_glClear;
 #define glClear glad_glClear
-""", title="include/glad/glad.h", tag="now", start=1561),
-    p("위 세 줄이 GLAD가 하는 일의 전부를 보여 준다. 1561행은 “`GLbitfield` 하나를 받고 아무것도 돌려주지 않는 함수를 "
-      "가리키는 포인터” 타입을 만든다. 1562행은 그 타입의 전역 변수 `glad_glClear`를 선언한다. 1563행은 `glClear`라고 "
+""", title="include/glad/glad.h에서 glClear에 관한 세 줄"),
+    p("위 세 줄이 GLAD가 하는 일의 전부를 보여 준다. 첫 줄은 “`GLbitfield` 하나를 받고 아무것도 돌려주지 않는 함수를 "
+      "가리키는 포인터” 타입을 만든다. 둘째 줄은 그 타입의 전역 변수 `glad_glClear`를 선언한다. 셋째 줄은 `glClear`라고 "
       "쓰면 그 변수로 바뀌게 한다. 즉 우리가 부르는 `glClear( … )`는 진짜 함수가 아니라 ==함수 포인터 변수를 통한 호출==이다."),
     p("프로그램이 시작할 때 이 포인터들은 전부 `nullptr`이다. `gladLoadGLLoader`가 불리면 GLAD는 이름마다 주소를 물어 "
       "포인터 수백 개를 한꺼번에 채운다 (5장). 그 전에 `gl*` 함수를 부르면 주소 0을 실행하려다 프로그램이 죽는다."),
@@ -251,8 +257,7 @@ ch4 = chapter(4, "GLFW로 창 만들기", [
        returns="성공하면 `GLFW_TRUE`(1), 실패하면 `GLFW_FALSE`(0)",
        fails="창 시스템을 쓸 수 없는 환경에서 실패한다. 실패하면 GLFW가 스스로 정리까지 하고 돌아온다",
        notes=[("부르는 순서", "거의 모든 GLFW 함수보다 먼저다. 성공한 뒤 다시 부르면 아무 일 없이 `GLFW_TRUE`를 돌려준다"),
-              ("짝이 되는 함수", "`glfwTerminate()`. 프로그램을 끝낼 때 한 번 부른다 (1-4강)"),
-              ("선언된 곳", "`include/GLFW/glfw3.h:2220`")],
+              ("짝이 되는 함수", "`glfwTerminate()`. 프로그램을 끝낼 때 한 번 부른다 (1-4강)")],
        lib="GLFW 3.4"),
     fn("glfwWindowHint", "void glfwWindowHint(int hint, int value);",
        "다음에 만들 창과 컨텍스트의 조건을 예약한다. 이 함수는 적어 두기만 하고, 실제 적용은 창을 만들 때 일어난다.",
@@ -261,8 +266,7 @@ ch4 = chapter(4, "GLFW로 창 만들기", [
        returns="없다",
        fails="모르는 `hint`를 주면 `GLFW_INVALID_ENUM` 오류가 난다. 값이 맞는지는 창을 만들 때 검사된다",
        notes=[("부르는 순서", "`glfwInit()` 뒤, `glfwCreateWindow()` 앞"),
-              ("기억되는 기간", "한 번 정한 힌트는 `glfwDefaultWindowHints()`나 `glfwTerminate()` 전까지 남는다"),
-              ("선언된 곳", "`include/GLFW/glfw3.h:3053`")],
+              ("기억되는 기간", "한 번 정한 힌트는 `glfwDefaultWindowHints()`나 `glfwTerminate()` 전까지 남는다")],
        lib="GLFW 3.4"),
     keep(table([36, 26, 38], ["이 강에서 쓰는 힌트", "기본값", "뜻"], [
         ["`GLFW_CONTEXT_VERSION_MAJOR`", "1", "요청할 OpenGL 버전의 앞자리. 4.6이면 4"],
@@ -272,8 +276,8 @@ ch4 = chapter(4, "GLFW로 창 만들기", [
     ], cell_cls=["lab", "", ""])),
     p("**버전**은 “적어도 이만큼”이라는 요청이다. 드라이버가 그 버전을 지원하지 않으면 창 만들기가 실패하고, 지원하면 "
       "그보다 높은 버전의 컨텍스트가 만들어질 수도 있다. **프로필**은 OpenGL 3.2에서 생긴 구분이다. core는 `glBegin`처럼 "
-      "오래된 고정 기능을 뺀 것이고 compat는 남겨 둔 것이다. 이 프로젝트의 GLAD는 4.6 core용으로 만들어져 있으므로"
-      "(`include/glad/glad.h:7` 〜 `:8`) 같은 것을 요청해야 짝이 맞는다."),
+      "오래된 고정 기능을 뺀 것이고 compat는 남겨 둔 것이다. 이 자료의 GLAD는 4.6 core용으로 만든 것이므로"
+      "(16.1절) 같은 것을 요청해야 짝이 맞는다."),
     box("ex", "예시: OpenGL 3.3 core를 요청한다면", [
         code(r"""
 glfwWindowHint( GLFW_CONTEXT_VERSION_MAJOR, 3 );
@@ -293,8 +297,7 @@ glfwWindowHint( GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE );
        returns="만든 창을 가리키는 `GLFWwindow*`. 이후 그 창에 관한 모든 GLFW 함수에 이 값을 넘긴다",
        fails="`nullptr`을 돌려준다. 요청한 OpenGL 버전이나 프로필을 드라이버가 만들지 못할 때가 가장 흔하다",
        notes=[("주의", "만든 컨텍스트는 아직 어느 스레드에도 연결되어 있지 않다. 연결은 따로 한다 (5장)"),
-              ("짝이 되는 함수", "`glfwDestroyWindow()` (1-4강)"),
-              ("선언된 곳", "`include/GLFW/glfw3.h:3235`")],
+              ("짝이 되는 함수", "`glfwDestroyWindow()` (1-4강)")],
        lib="GLFW 3.4"),
     box("ex", "예시: 창 모드와 전체 화면", [
         code(r"""
@@ -346,8 +349,7 @@ ch5 = chapter(5, "OpenGL 컨텍스트와 함수 로더", [
        params=[("`window`", "컨텍스트를 연결할 창. `nullptr`을 주면 연결을 푼다")],
        returns="없다",
        fails="컨텍스트 없이 만든 창을 주면 `GLFW_NO_WINDOW_CONTEXT` 오류가 난다",
-       notes=[("부르는 순서", "`glfwCreateWindow()` 뒤. 이 호출 전에는 어떤 `gl*` 함수도 대상이 없다"),
-              ("선언된 곳", "`include/GLFW/glfw3.h:6109`")],
+       notes=[("부르는 순서", "`glfwCreateWindow()` 뒤. 이 호출 전에는 어떤 `gl*` 함수도 대상이 없다")],
        lib="GLFW 3.4"),
 
     h3("5.2", "함수 주소 채우기"),
@@ -358,17 +360,15 @@ ch5 = chapter(5, "OpenGL 컨텍스트와 함수 로더", [
        params=[("`load`", "“함수 이름을 주면 그 주소를 돌려주는 함수”. GLFW를 쓸 때는 `glfwGetProcAddress`를 넘긴다. "
                          "타입이 조금 달라서 `(GLADloadproc)`로 형 변환한다")],
        returns="성공하면 0이 아닌 값, 실패하면 0",
-       fails="현재 컨텍스트가 없으면 첫 함수의 주소부터 얻지 못해 0을 돌려준다 (`include/glad/glad.c:1807`)",
+       fails="현재 컨텍스트가 없으면 첫 함수의 주소부터 얻지 못해 0을 돌려준다",
        notes=[("부르는 순서", "`glfwMakeContextCurrent()` 뒤, 첫 `gl*` 호출 앞"),
-              ("끝난 뒤", "`GLVersion.major`와 `GLVersion.minor`에 실제로 얻은 OpenGL 버전이 들어 있다"),
-              ("선언된 곳", "`include/glad/glad.h:55`, `:87`")],
+              ("끝난 뒤", "`GLVersion.major`와 `GLVersion.minor`에 실제로 얻은 OpenGL 버전이 들어 있다")],
        lib="GLAD"),
     fn("glfwGetProcAddress", "GLFWglproc glfwGetProcAddress(const char* procname);",
        "현재 컨텍스트에서 그 이름의 OpenGL 함수가 있는 주소를 돌려준다. 직접 부를 일은 없고 GLAD에게 넘겨준다.",
        params=[("`procname`", "함수 이름. 예: `\"glClear\"`")],
        returns="함수의 주소. 그런 함수가 없으면 `nullptr`",
        fails="현재 컨텍스트가 없으면 `GLFW_NO_CURRENT_CONTEXT` 오류를 내고 `nullptr`을 돌려준다",
-       notes=[("선언된 곳", "`include/GLFW/glfw3.h:6290`")],
        lib="GLFW 3.4"),
     box("ex", "예시: 함수 이름을 인자로 넘긴다는 것", [
         code(r"""
@@ -424,16 +424,14 @@ ch6 = chapter(6, "창을 살려 두는 가장 작은 루프", [
        params=[("`window`", "물어볼 창")],
        returns="깃발이 서 있으면 `GLFW_TRUE`, 아니면 `GLFW_FALSE`",
        notes=[("깃발이 서는 때", "사용자가 닫기 버튼이나 Alt+F4를 눌렀을 때. 그 사실은 이벤트를 처리해야 전달된다"),
-              ("주의", "깃발이 서도 창이 저절로 닫히지는 않는다. 닫을지 말지는 프로그램이 정한다"),
-              ("선언된 곳", "`include/GLFW/glfw3.h:3284`")],
+              ("주의", "깃발이 서도 창이 저절로 닫히지는 않는다. 닫을지 말지는 프로그램이 정한다")],
        lib="GLFW 3.4"),
     fn("glfwPollEvents", "void glfwPollEvents(void);",
        "운영체제가 쌓아 둔 이벤트를 지금 전부 처리하고 바로 돌아온다. 쌓인 것이 없으면 기다리지 않는다.",
        returns="없다",
        notes=[("부르지 않으면", "닫기 깃발이 서지 않고, 운영체제가 창을 “응답 없음”으로 표시한다"),
               ("콜백", "등록해 둔 콜백 함수는 이 호출 안에서 불린다 (1-3강)"),
-              ("스레드", "메인 스레드에서만 부른다"),
-              ("선언된 곳", "`include/GLFW/glfw3.h:4534`")],
+              ("스레드", "메인 스레드에서만 부른다")],
        lib="GLFW 3.4"),
     fn("glClear", "void glClear(GLbitfield mask);",
        "고른 버퍼 전체를 미리 정해 둔 값으로 채운다.",
@@ -447,8 +445,7 @@ ch6 = chapter(6, "창을 살려 두는 가장 작은 루프", [
        "그 창의 back buffer와 front buffer를 맞바꾼다. 그려 둔 그림이 이때 화면에 나온다.",
        params=[("`window`", "버퍼를 바꿀 창")],
        returns="없다",
-       notes=[("부르지 않으면", "아무리 그려도 화면에 나오지 않는다"),
-              ("선언된 곳", "`include/GLFW/glfw3.h:6164`")],
+       notes=[("부르지 않으면", "아무리 그려도 화면에 나오지 않는다")],
        lib="GLFW 3.4"),
     box("point", "이 루프는 임시다",
         "여기서는 네 함수를 `main` 안에 직접 쓴다. 1-2강에서 이 루프를 엔진 안의 `Run()`으로 옮기고, 프레임 사이의 "
@@ -516,7 +513,7 @@ Engine/
 Client/
 └── main.cpp  #Get, Init, the temporary loop
 """),
-    p("Engine 프로젝트는 자기 폴더를 포함 경로에 넣어 두었다(`Engine/Engine.vcxproj:91`). 그래서 엔진 안에서도, "
+    p("Engine 프로젝트는 자기 폴더를 포함 경로에 넣어 두었다(16.1절의 포함 디렉터리). 그래서 엔진 안에서도, "
       "Client에서도 `#include \"Core/EngineCore.h\"`라고 쓴다."),
 
     keep(h3("8.2", "이 강에서 하지 않는 것"),
@@ -554,7 +551,7 @@ private:
 """, title="Engine/Core/EngineCore.h", tag="sketch"),
     code(r"""
 GEngine& engine = GEngine::Get();
-auto     result = engine.Init( 4, 6, 1600, 1600, "Claud GL Engine", nullptr, nullptr );
+auto     result = engine.Init( 4, 6, 800, 600, "ClaudGL Engine", nullptr, nullptr );
 
 // What should main return when result is not Success?
 // Then: the temporary loop of chapter 6, using engine.GetMainWindow()
@@ -567,7 +564,8 @@ auto     result = engine.Init( 4, 6, 1600, 1600, "Claud GL Engine", nullptr, nul
 ch9 = chapter(9, "구현 미션", [
     steps([
         ("기준 상태를 빌드한다",
-         "코드를 한 줄도 고치지 않은 시작 상태에서, Debug|x64 구성으로 솔루션 전체를 다시 빌드하고 실행한다. "
+         "16장의 시작 상태(프로젝트 설정, 외부 라이브러리, 준비 파일)를 갖추고, 코드를 더 쓰지 않은 채 Debug|x64 "
+         "구성으로 솔루션 전체를 다시 빌드하고 실행한다. "
          "**통과:** 빌드가 오류 없이 끝나고, 실행하면 창을 만들지 않고 바로 끝난다 (콘솔 창은 떠도 된다).",
          ["`LNK1104`가 `glfw3.lib`를 가리키면 `lib/Debug/x64/` 폴더에 그 파일이 있는지 본다 (10장)."]),
         ("`GEngine` 클래스와 `Get()`을 만든다",
@@ -608,8 +606,8 @@ ch9 = chapter(9, "구현 미션", [
          "**통과:** 세 실험의 결과가 적혀 있고, 모두 되돌린 뒤 미션 6의 화면이 다시 나온다.",
          ["(나)에서는 `_main_window`의 값을 디버거로 본다. 그 뒤의 호출들이 어떻게 되는지가 1-4강의 출발점이다."]),
         ("확인하고 커밋한다",
-         "11장의 일곱 줄을 하나씩 확인하고, 이 강에서 쓴 코드를 커밋 하나로 묶는다. 그 뒤에 11.1절의 명령으로 4월의 "
-         "코드와 `Init`·`Get`을 나란히 본다. **통과:** 11장의 일곱 줄이 모두 맞고 커밋이 하나다. 4월의 코드와 다른 "
+         "11장의 일곱 줄을 하나씩 확인하고, 이 강에서 쓴 코드를 커밋 하나로 묶는다. 그 뒤에 17장의 완성 코드와 "
+         "`Init`·`Get`을 나란히 본다 (11.1절). **통과:** 11장의 일곱 줄이 모두 맞고 커밋이 하나다. 완성 코드와 다른 "
          "곳마다 왜 다른지 설명할 수 있다."),
     ]),
 ], lead="한 단계가 끝날 때마다 빌드해서 눈으로 확인한다. 단계마다 “통과”에 적힌 것이 보이면 다음으로 간다. 힌트는 "
@@ -618,9 +616,9 @@ ch9 = chapter(9, "구현 미션", [
 
 ch10 = chapter(10, "흔한 함정", [
     table([32, 38, 30], ["증상", "원인", "확인 방법"], [
-        ["`LNK1104: cannot open file 'glfw3.lib'`", "`lib/Debug/x64/`에 `glfw3.lib`가 없다. 저장소에 올라가지 않는 파일이다",
+        ["`LNK1104: cannot open file 'glfw3.lib'`", "`lib/Debug/x64/`에 `glfw3.lib`가 없다. 따로 받아 넣는 파일이다 (16.1절)",
          "탐색기에서 그 폴더를 본다. 구성이 Debug|x64인지도 본다"],
-        ["`C1083: Cannot open include file`", "헤더의 위치나 `#include`에 적은 경로가 틀렸다", "`Client/Client.vcxproj:87`의 두 폴더 기준으로 다시 센다"],
+        ["`C1083: Cannot open include file`", "헤더의 위치나 `#include`에 적은 경로가 틀렸다", "포함 디렉터리의 두 폴더(`include\\`, `Engine\\`) 기준으로 다시 센다"],
         ["`C1010: unexpected end of file while looking for precompiled header`", "새 `.cpp`의 첫 줄에 `#include \"pch.h\"`가 없다", "2.4절"],
         ["`LNK2019`가 `GEngine`의 함수를 가리킨다", "`EngineCore.cpp`가 Engine 프로젝트에 들어가지 않았거나, Engine을 다시 "
                                           "빌드하지 않았다", "솔루션 전체를 빌드한다. Client만 빌드하면 예전 `ClaudGL.lib`가 링크된다"],
@@ -648,26 +646,23 @@ ch11 = chapter(11, "완료 기준", [
     Fig(170)
     .box(170, 8, 320, 154, kind="plain", r=5)
     .box(170, 8, 320, 26, kind="dark", r=5)
-    .text(184, 25, "Claud GL Engine", kind="light", anchor="start", size=10)
+    .text(184, 25, "ClaudGL Engine", kind="light", anchor="start", size=10)
     .text(474, 26, "×", kind="light", size=12)
     .box(171, 34, 318, 127, kind="accent", r=0)
     .text(330, 102, "배경색으로 채워진 영역", kind="s")
     .render("기대하는 화면. 색과 제목은 정한 대로 나온다."),
 
-    h3("11.1", "끝낸 뒤에: 4월의 코드와 비교한다"),
-    code(r"""
-git diff first-pass-2026-04 -- Engine/Core/EngineCore.cpp Engine/Core/EngineCore.h Client/main.cpp
-""", lang="text", title="run in the repository root", tag="usage"),
-    p("태그 `first-pass-2026-04`에는 4월에 쓴 1차 코드가 그대로 있다. 기준을 다 채운 뒤에 위 명령으로 지금 코드와 나란히 "
-      "본다. 1차 코드에는 1-2강과 1-3강의 내용(루프, 입력)도 들어 있으니 `Init`과 `Get`만 비교한다. 다른 곳이 왜 다른지 "
-      "설명할 수 있으면 된다. 1차 코드를 줄 단위로 해설한 자료가 `Legacy/ClaudGL_1-1_ProjectAndWindow_v2.pdf`다."),
+    h3("11.1", "끝낸 뒤에: 완성 코드와 비교한다"),
+    p("기준을 다 채운 뒤에 17장의 완성 코드를 편다. 작성한 `EngineCore.h`, `EngineCore.cpp`, `main.cpp`를 옆에 두고 "
+      "`Get`, `Init`, 임시 루프를 한 줄씩 견준다. 호출의 순서가 같은지부터 보고, 다른 곳마다 왜 다른지 설명해 본다. "
+      "배경색이나 변수 이름처럼 직접 고르기로 한 것은 달라도 된다."),
 ], lead="전부 눈이나 검색으로 확인할 수 있는 조건이다.")
 
 ch12 = chapter(12, "생각해 볼 질문", [
     exgroup("A", "코드를 보지 않고 답하시오", "한두 문장으로, 이유까지"),
     qlist([
         "`Client.exe`를 다른 PC로 옮길 때 `ClaudGL.lib`와 `glfw3.lib`도 함께 옮겨야 하는가?",
-        "`Client/Client.vcxproj:144`에서 `ClaudGL.lib`를 지워도 링크가 되는 이유는 무엇인가?",
+        "Client 프로젝트의 추가 종속성에서 `ClaudGL.lib`를 지워도 링크가 되는 이유는 무엇인가?",
         "Engine 프로젝트에서 선언만 있고 본체가 없는 함수를 불렀는데 Engine 빌드는 성공했다. 오류는 언제, 어디서 나오는가?",
         "`gladLoadGLLoader`를 `glfwMakeContextCurrent`보다 먼저 부르면 `Init`은 어떻게 끝나는가?",
         "`glClearColor`는 왜 창이나 컨텍스트를 인자로 받지 않는가?",
@@ -679,8 +674,8 @@ ch13 = chapter(13, "해설", [
     answers("질문 A", [
         ("옮기지 않아도 된다.",
          "정적 라이브러리의 내용은 링크할 때 `Client.exe` 안으로 복사되었다. `.lib` 파일은 빌드할 때만 필요하다. (2.1절, 2.2절)"),
-        ("`Client/pch.h:3`의 `#pragma comment(lib, \"ClaudGL.lib\")`가 같은 지정을 한 번 더 하고 있기 때문이다.",
-         "라이브러리 폴더 경로(`:88`)는 여전히 필요하다. (2.3절)"),
+        ("`Client/pch.h`의 `#pragma comment(lib, \"ClaudGL.lib\")`가 같은 지정을 한 번 더 하고 있기 때문이다.",
+         "라이브러리 디렉터리 설정은 여전히 필요하다. (2.3절)"),
         ("Client를 링크할 때, `LNK2019`로 나온다.",
          "정적 라이브러리는 `.obj`를 묶기만 하고 링크하지 않는다. 이름의 본체를 찾는 일은 실행 파일을 만들 때 "
          "처음 일어난다. (2.1절)"),
@@ -722,8 +717,9 @@ def todo(mission: str, rows: list) -> Raw:
 
 ch15 = chapter(15, "할 일 목록", [
     todo("미션 1 — 기준 상태를 빌드한다", [
-        ["1", "`lib/Debug/x64/`에 `glfw3.lib`가 있는지 본다 (1장의 표)", "탐색기에서 그 파일이 보인다"],
-        ["2", "코드를 고치지 않고 Debug|x64로 솔루션 전체를 다시 빌드한다", "빌드 출력에 오류가 없다"],
+        ["1", "16.1절의 폴더와 설정, 16.2절의 준비 파일을 갖춘다. `lib/Debug/x64/`에 `glfw3.lib`가 있는지도 본다",
+         "탐색기에서 16.1절의 폴더 그림과 같은 배치가 보인다"],
+        ["2", "코드를 더 쓰지 않고 Debug|x64로 솔루션 전체를 다시 빌드한다", "빌드 출력에 오류가 없다"],
         ["3", "`Client.exe`를 실행한다", "창 없이 바로 끝난다 (콘솔 창은 떠도 된다)"],
     ]),
     todo("미션 2 — GEngine 클래스와 Get()을 만든다", [
@@ -787,16 +783,87 @@ ch15 = chapter(15, "할 일 목록", [
     todo("미션 8 — 확인하고 커밋한다", [
         ["1", "11장의 일곱 줄을 하나씩 확인한다", "일곱 칸에 모두 표시했다"],
         ["2", "이 강에서 쓴 코드를 커밋 하나로 묶는다", "`git log`에 이 강의 커밋이 하나 보인다"],
-        ["3", "11.1절의 명령으로 4월의 코드와 `Init`·`Get`을 나란히 본다", "다른 곳마다 왜 다른지 설명할 수 있다"],
+        ["3", "17장의 완성 코드와 `Init`·`Get`을 나란히 본다 (11.1절)", "다른 곳마다 왜 다른지 설명할 수 있다"],
     ]),
 ], lead="미션의 문장만으로 무엇을 하라는 것인지 분명하지 않을 때 보는 목록이다. 미션마다 할 일을 한 줄씩 풀고, 됐는지 "
         "보는 법을 옆에 적었다. 어떻게 하는지는 적지 않았다. 그것은 2 〜 7장과 미션의 힌트에 있다.", pb=True)
+
+L = "1-1"
+ch16 = chapter(16, "시작 코드", [
+    h3("16.1", "폴더와 프로젝트 설정"),
+    p("이 강은 Visual Studio 솔루션 하나와 프로젝트 둘이 준비된 상태에서 시작한다. 폴더는 아래처럼 놓는다. "
+      "`+`가 붙은 것은 바깥에서 받아 넣는 파일이다."),
+    tree("""
+ClaudGL_Engine/
+├── ClaudGL_Engine.sln
+├── Engine/  #static library project: ClaudGL.lib
+│   ├── framework.h, pch.h, pch.cpp
+│   └── Enum/InputKeys.h
+├── Client/  #console application project: Client.exe
+│   ├── pch.h, pch.cpp
+│   └── main.cpp
+├── include/
+│   ├── GLFW/ +  #glfw3.h (GLFW 3.4)
+│   ├── glad/ +  #glad.h, glad.c (OpenGL 4.6 core)
+│   ├── KHR/ +  #khrplatform.h (comes with GLAD)
+│   └── glm/ +  #GLM headers
+└── lib/Debug/x64/
+    └── glfw3.lib +  #pre-built GLFW, 64-bit static library
+"""),
+    table([30, 35, 35], ["설정 (Debug|x64)", "Engine", "Client"], [
+        ["구성 형식", "정적 라이브러리 (.lib)", "애플리케이션 (.exe)"],
+        ["출력 디렉터리", "`$(SolutionDir)lib\\$(Configuration)\\$(PlatformTarget)\\`",
+         "`$(SolutionDir)$(Configuration)\\$(PlatformTarget)\\`"],
+        ["대상 이름", "`ClaudGL`", "`Client`"],
+        ["C++ 언어 표준", "C++20", "C++20"],
+        ["포함 디렉터리", "`$(SolutionDir)include\\`, `$(SolutionDir)Engine\\`", "Engine과 같다"],
+        ["라이브러리 디렉터리", "필요 없다 (링크하지 않는다)", "Engine의 출력 디렉터리와 같은 폴더"],
+        ["링커의 추가 종속성", "없다", "`ClaudGL.lib;glfw3.lib;opengl32.lib`"],
+        ["링커의 하위 시스템", "없다", "콘솔"],
+        ["미리 컴파일된 헤더", "사용, 헤더는 `pch.h`. `pch.cpp`만 만들기", "Engine과 같다"],
+        ["프로젝트에 든 소스", "`pch.cpp`, `include/glad/glad.c`(pch 사용 안 함)", "`pch.cpp`, `main.cpp`"],
+        ["빌드 순서", "먼저", "Engine 다음 (프로젝트 종속성)"],
+    ], cell_cls=["lab", "", ""], compact=True),
+    p("외부 라이브러리 셋이 하는 일은 3장에 있다. GLFW는 공식 사이트의 Windows용 64비트 바이너리에서 헤더와 "
+      "`glfw3.lib`를 가져오고, GLAD는 생성기에서 OpenGL 4.6 core로 만든 파일 셋을 쓰고, GLM은 헤더 폴더를 그대로 넣는다."),
+    h3("16.2", "준비 파일"),
+    p("일곱 파일이다. 두 `pch.cpp`는 한 줄뿐이고, `InputKeys.h`는 1-3강에서 쓰지만 `framework.h`가 포함하므로 지금 있어야 한다."),
+    listing(L, "start", "Engine/framework.h"),
+    listing(L, "start", "Engine/pch.h"),
+    listing(L, "start", "Engine/pch.cpp"),
+    listing(L, "start", "Client/pch.h"),
+    listing(L, "start", "Client/pch.cpp"),
+    listing(L, "start", "Client/main.cpp"),
+    listing(L, "start", "Engine/Enum/InputKeys.h"),
+], lead="이 강의 미션이 출발하는 상태다. 엔진 코드는 아직 한 줄도 없고, 프로젝트 설정과 준비 파일만 있다. "
+        "미션 1이 이 상태를 빌드해 보는 일이다.", pb=True)
+
+ch17 = chapter(17, "완성 코드", [
+    box("warn", "먼저 해 보고 본다",
+        "9장의 미션을 직접 해 본 뒤에 견주어 보는 용도다. 8.3절의 선언을 그대로 채운 한 가지 답이다. 배경색처럼 "
+        "직접 고르기로 한 것은 다른 것이 맞다."),
+    h3("17.1", "새 파일: EngineCore"),
+    listing(L, "final", "Engine/Core/EngineCore.h"),
+    listing(L, "final", "Engine/Core/EngineCore.cpp"),
+    ul([
+        "**`Init`의 순서는 하나로 정해진다.** GLFW 초기화, 힌트, 창, 컨텍스트 연결, GLAD, 첫 `gl*` 호출이다 (4장과 5장의 "
+        "“부르는 순서” 칸).",
+        "**확인하는 실패는 GLAD 하나뿐이다.** `glfwInit`과 `glfwCreateWindow`의 결과는 보지 않는다. 일부러 남겨 둔 "
+        "자리이고 1-4강이 채운다 (8.2절).",
+        "**생성자와 소멸자가 `private`이다.** 객체를 만들 수 있는 곳은 `Get()` 안의 `static` 한 줄뿐이다 (7장).",
+    ]),
+    h3("17.2", "바뀐 파일: main"),
+    p("색이 깔린 줄이 시작 코드에 없던 줄이다. 루프는 임시이고 1-2강에서 엔진 안으로 옮긴다."),
+    listing(L, "final", "Client/main.cpp", base="start"),
+    p("시작 코드와 완성 코드는 MinGW-w64의 GCC 13(C++20)으로 경고 없이 컴파일하고 Wine에서 실행해 확인했다. "
+      "창이 뜨고 배경색이 채워지며, 닫기 버튼을 누르면 종료 코드 0으로 끝난다. MSVC로 빌드해 보지는 않았다."),
+], lead="미션 8까지 끝낸 상태다. 미션 3과 7에서 시험하려고 넣은 줄은 남아 있지 않다.", pb=True)
 
 if __name__ == "__main__":
     info = build(
         {"title": f"ClaudGL Engine {ME['id']} {ME['title']} v{ME['ver']}",
          "footer": f"ClaudGL Engine · {ME['id']} {ME['title']} · v{ME['ver']}"},
-        COVER, [ch1, ch2, ch3, ch4, ch5, ch6, ch7, ch8, ch9, ch10, ch11, ch12, ch13, ch14, ch15], OUT_HTML,
+        COVER, [ch1, ch2, ch3, ch4, ch5, ch6, ch7, ch8, ch9, ch10, ch11, ch12, ch13, ch14, ch15, ch16, ch17], OUT_HTML,
     )
     pages = render(OUT_HTML, OUT_PDF)
     print(f"pdf: {OUT_PDF} ({pages} pages)")

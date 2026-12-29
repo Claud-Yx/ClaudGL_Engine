@@ -13,6 +13,15 @@ The design chapter leaves no decision to the reader, so chapter 14 has no
 "결정이 막히면" section. Chapters 1 to 13 keep their numbers; the eight steps
 keep their numbers and meaning.
 
+Version 7 (2026-12-29): self-contained. No pointer to the real repository is
+left (header line numbers, the first-pass tag, the Legacy handout). InputKeys.h
+is the file given in lesson 1-1 chapter 16. The sketch of 7.2 now declares
+MInputManager ahead of GEngine (the old one did not compile as written). New
+chapters 15 "시작 코드" (the final code of lesson 1-2) and 16 "완성 코드".
+Chapters 1 to 14 and the eight steps keep their numbers. The code lives in
+src/code/1-3/{start,final}; it was compiled with MinGW-w64 GCC 13 and run
+under Wine, not built with MSVC.
+
 Run:  python -I src/lesson_1_3.py      (from Docs/Handouts, with the handout venv)
 """
 from __future__ import annotations
@@ -32,8 +41,6 @@ ME = lesson("1-3")
 OUT_PDF = ROOT / handout_name(ME["id"])
 OUT_HTML = ROOT / "_build" / "lesson_1_3.html"
 
-# Library headers, framework.h and InputKeys.h were read on this day.
-READ_DATE = "2026-11-16"
 
 COVER = cover(
     f"CLAUDGL ENGINE · PART {ME['part']} · {ME['id']} · v{ME['ver']}",
@@ -47,15 +54,15 @@ COVER = cover(
         ("예상 시간", f"읽기 1시간 + 구현 2시간 (계획서 기준 {ME['hours']}시간)"),
         ("건드릴 파일", "`Engine/Manager/InputManager.h`·`.cpp`(새 파일), `Engine/Core/EngineCore.h`·`.cpp`, "
                    "`Client/main.cpp`"),
-        ("시작 상태", f"1-2강을 끝낸 저장소. `Engine/Enum/InputKeys.h`는 이미 있다 ({READ_DATE}에 읽음)"),
+        ("코드 기준", "자료 안의 코드만 쓴다. 15장의 시작 코드에서 출발해 16장의 완성 코드로 끝난다"),
     ],
     note=("읽는 법",
-          "처음부터 직접 쓰는 자료다. 2 〜 5장이 개념과 함수이고, 6장에서 이미 있는 `EKey`를 읽는다. 7장의 모양을 "
+          "처음부터 직접 쓰는 자료다. 2 〜 5장이 개념과 함수이고, 6장에서 준비 파일의 `EKey`를 읽는다. 7장의 모양을 "
           "확인한 뒤 8장의 미션을 순서대로 구현한다. 미션이 무엇을 하라는 것인지 분명하지 않으면 14장의 할 일 목록을 "
-          "본다. 코드 블록은 완성본이 아니다."),
+          "본다. 완성 코드는 맨 뒤 16장에 있으니 미션을 해 본 뒤에 본다."),
     toc=["한 장으로 보기", "이벤트와 상태", "GLFW의 키 콜백", "C 콜백에 객체를 잇기", "Pressed · Held · Released",
          "EKey: 키에 이름 붙이기", "설계", "구현 미션", "흔한 함정", "완료 기준", "생각해 볼 질문", "해설", "용어집",
-         "할 일 목록"],
+         "할 일 목록", "시작 코드", "완성 코드"],
 )
 
 # --------------------------------------------------------------------------
@@ -75,8 +82,8 @@ ch1 = chapter(1, "한 장으로 보기", [
         ("LIBRARY", [("GLFW", "키 콜백을 불러 준다", "dark")]),
     ], "`MInputManager`는 GLFW가 주는 이벤트를 받아, Client가 프레임마다 물을 수 있는 상태로 바꿔 들고 있다."),
     table([24, 76], ["", "무엇이 있는가"], [
-        ["이미 있는 것", "1-2강까지의 `GEngine`: `Init`, `Run` 루프, Update 콜백. 그리고 `Engine/Enum/InputKeys.h`의 `EKey` "
-                    "열거형. `Engine/framework.h:15`가 이 헤더를 포함하고 있어서 pch를 쓰는 모든 파일에서 이미 보인다"],
+        ["시작할 때 있는 것 (15장)", "1-2강까지의 `GEngine`: `Init`, `Run` 루프, Update 콜백. 그리고 `Engine/Enum/InputKeys.h`의 "
+                             "`EKey` 열거형. `Engine/framework.h`가 이 헤더를 포함하고 있어서 pch를 쓰는 모든 파일에서 이미 보인다"],
         ["이 강에서 만드는 것", "`Engine/Manager/InputManager.h`와 `.cpp`의 `MInputManager` 클래스, `GEngine`이 그것을 "
                         "소유하는 멤버와 접근 함수, `Init`과 `Run`에 더하는 몇 줄, `Client/main.cpp`의 `cbUpdate`"],
         ["끝나면 보이는 것", "A·S·D를 누르는 순간 배경색이 바뀐다. 꾹 누르고 있어도 “눌렸다”는 한 번만 참이 된다"],
@@ -118,17 +125,16 @@ ch3 = chapter(3, "GLFW의 키 콜백", [
                ("`callback`", "키 이벤트마다 불릴 함수. 모양은 `GLFWkeyfun`과 같아야 한다. `nullptr`을 주면 콜백을 뗀다")],
        returns="이전에 달려 있던 콜백. 없었으면 `nullptr`",
        notes=[("불리는 때", "`glfwPollEvents()` 안에서, 키 이벤트 하나에 한 번"),
-              ("개수", "한 창에 키 콜백은 하나다. 다시 달면 앞의 것은 떼어진다"),
-              ("선언된 곳", "`include/GLFW/glfw3.h:1897`, `:5198`")],
+              ("개수", "한 창에 키 콜백은 하나다. 다시 달면 앞의 것은 떼어진다")],
        lib="GLFW 3.4"),
 
     h3("3.1", "콜백이 받는 다섯 인자"),
     table([16, 84], ["인자", "들어오는 값"], [
         ["`window`", "이벤트가 일어난 창. 창이 여럿일 때 구별하는 값이고, 4장에서는 엔진을 되찾는 열쇠로 쓴다"],
         ["`key`", "키 코드. `GLFW_KEY_A`(65), `GLFW_KEY_ESCAPE`(256)처럼 미국 표준 자판의 자리에 붙인 번호다. GLFW가 모르는 "
-                  "키는 `GLFW_KEY_UNKNOWN`(-1)으로 온다 (`include/GLFW/glfw3.h:367`)"],
+                  "키는 `GLFW_KEY_UNKNOWN`(-1)으로 온다"],
         ["`scancode`", "키보드 하드웨어가 보낸 번호. 기기와 운영체제마다 다르다. 이 강에서는 쓰지 않는다"],
-        ["`action`", "`GLFW_PRESS`(1), `GLFW_RELEASE`(0), `GLFW_REPEAT`(2) 가운데 하나 (`include/GLFW/glfw3.h:331` 〜 `:345`)"],
+        ["`action`", "`GLFW_PRESS`(1), `GLFW_RELEASE`(0), `GLFW_REPEAT`(2) 가운데 하나"],
         ["`mods`", "함께 눌린 Shift·Ctrl·Alt 등을 비트로 담은 값. `GLFW_MOD_SHIFT`는 `0x0001`이다. 이 강에서는 쓰지 않는다"],
     ], cell_cls=["lab", ""]),
 
@@ -173,8 +179,7 @@ void OnKey( GLFWwindow* window, int key, int scancode, int action, int mods )
                ("`key`", "키 코드. `GLFW_KEY_A` 같은 상수")],
        returns="`GLFW_PRESS` 또는 `GLFW_RELEASE`. `GLFW_REPEAT`은 나오지 않는다",
        fails="`GLFW_KEY_UNKNOWN`을 주면 `GLFW_INVALID_ENUM` 오류가 난다",
-       notes=[("알 수 없는 것", "지금 상태만 안다. 방금 눌렸는지, 방금 떼었는지는 알려 주지 않는다"),
-              ("선언된 곳", "`include/GLFW/glfw3.h:4901`")],
+       notes=[("알 수 없는 것", "지금 상태만 안다. 방금 눌렸는지, 방금 떼었는지는 알려 주지 않는다")],
        lib="GLFW 3.4"),
     table([26, 37, 37], ["", "`glfwGetKey`로 물어본다", "콜백으로 받아 적는다"], [
         ["상태를 드는 곳", "GLFW 안", "엔진의 배열"],
@@ -238,15 +243,13 @@ void ( Sample::*member )( int ) = &Sample::Member;    // a pointer to member: a 
                ("`pointer`", "맡길 주소. 어떤 타입의 포인터든 `void*`로 바뀌어 들어간다")],
        returns="없다",
        notes=[("처음 값", "아무것도 맡기지 않았으면 `nullptr`"),
-              ("주의", "맡긴 주소의 객체가 창보다 먼저 사라지면 안 된다. GLFW는 그 객체가 살아 있는지 모른다"),
-              ("선언된 곳", "`include/GLFW/glfw3.h:4176`")],
+              ("주의", "맡긴 주소의 객체가 창보다 먼저 사라지면 안 된다. GLFW는 그 객체가 살아 있는지 모른다")],
        lib="GLFW 3.4"),
     fn("glfwGetWindowUserPointer", "void* glfwGetWindowUserPointer(GLFWwindow* window);",
        "그 창의 칸에 맡겨 둔 포인터를 돌려준다.",
        params=[("`window`", "칸의 주인인 창")],
        returns="맡겨 둔 값. 맡긴 적이 없으면 `nullptr`",
-       notes=[("타입", "`void*`로 나온다. 맡길 때의 타입으로 되돌리는 일은 부르는 쪽의 책임이다"),
-              ("선언된 곳", "`include/GLFW/glfw3.h:4197`")],
+       notes=[("타입", "`void*`로 나온다. 맡길 때의 타입으로 되돌리는 일은 부르는 쪽의 책임이다")],
        lib="GLFW 3.4"),
     fn("static_cast", "static_cast< T >( expression )",
        "컴파일러가 아는 변환 규칙으로 값의 타입을 `T`로 바꾼다. 이 강에서는 두 가지 변환에 쓴다.",
@@ -266,7 +269,7 @@ void ( Sample::*member )( int ) = &Sample::Member;    // a pointer to member: a 
        params=[("`args`", "`T`의 생성자에 넘길 인자들. 없으면 비워 둔다")],
        returns="새 객체의 유일한 주인인 `std::unique_ptr<T>`",
        fails="메모리가 모자라면 `std::bad_alloc` 예외가 난다",
-       notes=[("헤더", "`<memory>`. `Engine/framework.h:11`이 이미 포함한다")],
+       notes=[("헤더", "`<memory>`. `Engine/framework.h`가 이미 포함한다")],
        lib="C++14"),
     table([22, 78], ["`std::unique_ptr<T>`", "하는 일"], [
         ["소멸자", "사라질 때 가리키던 객체를 `delete`한다. 엔진이 사라지면 입력 관리자도 사라진다"],
@@ -392,23 +395,24 @@ int d[3];
 
 ch6 = chapter(6, "EKey: 키에 이름 붙이기", [
     code(r"""
+// The values are the GLFW_KEY_* numbers.
 enum class EKey : int
 {
     // Unknown
     Unknown = -1,
 
     // Printable keys
-    Space        = 32,
-""", title="Engine/Enum/InputKeys.h — 앞부분", tag="now", start=3),
+    Space = 32,            Apostrophe = 39,       Comma = 44,            Minus = 45,
+""", title="Engine/Enum/InputKeys.h — 앞부분", tag="start"),
     code(r"""
-    Menu         = 348,
-
-    Last     = Menu,
-    RangeMax = Last + 1
+    // Modifier keys
+    LeftShift = 340,       LeftControl = 341,     LeftAlt = 342,         LeftSuper = 343,
+    RightShift = 344,      RightControl = 345,    RightAlt = 346,        RightSuper = 347,
+    Menu = 348,            Last = Menu,           RangeMax = Last + 1,
 };
-""", title="Engine/Enum/InputKeys.h — 끝부분", tag="now", start=134),
-    p("이 파일은 저장소에 이미 있다. 키 120개의 이름과 번호를 적은 표라서 다시 치지 않는다. 읽어 둘 것은 "
-      "타입의 종류(`enum class`)와 번호를 정한 방식이다."),
+""", title="Engine/Enum/InputKeys.h — 끝부분", tag="start"),
+    p("이 파일은 1-1강의 준비 파일로 이미 받아 두었다 (1-1강 16.2절에 전체가 있다). 키 120개의 이름과 번호를 적은 "
+      "표라서 여기서 다시 치지 않는다. 읽어 둘 것은 타입의 종류(`enum class`)와 번호를 정한 방식이다."),
 
     h3("6.1", "enum class"),
     table([30, 35, 35], ["", "`enum`", "`enum class`"], [
@@ -430,14 +434,14 @@ Color c = static_cast<Color>( 1 );             // Color::Red
 
     h3("6.2", "값이 GLFW와 같다"),
     table([22, 39, 39], ["키", "`EKey`의 값", "GLFW의 키 코드"], [
-        ["Space", "32 (`Engine/Enum/InputKeys.h:9`)", "`GLFW_KEY_SPACE` 32 (`include/GLFW/glfw3.h:396`)"],
-        ["A", "65 (`:27`)", "`GLFW_KEY_A` 65 (`:414`)"],
-        ["Escape", "256 (`:61`)", "`GLFW_KEY_ESCAPE` 256 (`:448`)"],
-        ["Menu (마지막)", "348 (`:134`)", "`GLFW_KEY_MENU` 348 (`:517`)"],
-        ["알 수 없는 키", "`Unknown` -1 (`:6`)", "`GLFW_KEY_UNKNOWN` -1 (`:367`)"],
+        ["Space", "`Space` 32", "`GLFW_KEY_SPACE` 32"],
+        ["A", "`A` 65", "`GLFW_KEY_A` 65"],
+        ["Escape", "`Escape` 256", "`GLFW_KEY_ESCAPE` 256"],
+        ["Menu (마지막)", "`Menu` 348", "`GLFW_KEY_MENU` 348"],
+        ["알 수 없는 키", "`Unknown` -1", "`GLFW_KEY_UNKNOWN` -1"],
     ], cell_cls=["lab", "", ""], compact=True),
     p("전부 같은 숫자다. 덕분에 콜백은 GLFW가 준 `key`를 변환 없이 그대로 배열의 인덱스로 쓸 수 있다. 배열의 크기는 "
-      "`RangeMax`, 곧 349다 (`Engine/Enum/InputKeys.h:137`). 가장 큰 키 코드 348까지 칸이 있다."),
+      "`RangeMax`, 곧 349다 (위 끝부분의 마지막 줄). 가장 큰 키 코드 348까지 칸이 있다."),
     cards([
         ("얻은 것", "변환 표가 없다", "GLFW 숫자를 `EKey`로 바꾸는 코드가 한 줄도 필요 없다. 콜백이 짧아진다.", ""),
         ("내준 것", "GLFW에 묶였다", "Engine의 공개 열거형이 GLFW의 숫자 체계를 그대로 따른다. 창 계층을 바꾸면 "
@@ -496,17 +500,19 @@ private:
 };
 """, title="Engine/Manager/InputManager.h", tag="sketch"),
     code(r"""
+class MInputManager;                     // a forward declaration: the name only
+
 class GEngine
 {
 public:
     MInputManager* GetInputManager();    // who owns the manager, and who only borrows it? (4.3)
 
 private:
-    std::unique_ptr<class MInputManager> _input_manager;    // "class": a forward declaration
+    std::unique_ptr<MInputManager> _input_manager;
 };
 """, title="Engine/Core/EngineCore.h — what this lesson adds (the rest stays)", tag="sketch"),
-    p("`<class MInputManager>`의 `class`는 이름만 알리는 전방 선언이다. 덕분에 `EngineCore.h`는 `InputManager.h`를 "
-      "포함하지 않는다. 대신 그 객체를 만들고, 없애고, 멤버를 부르는 `.cpp`는 클래스의 전체 모양을 알아야 한다 (9장)."),
+    p("첫 줄의 `class MInputManager;`는 이름만 알리는 전방 선언이다. 포인터와 `unique_ptr` 멤버를 선언하는 데는 이름만 "
+      "있으면 되므로 `EngineCore.h`는 `InputManager.h`를 포함하지 않는다. 대신 그 객체를 만들고, 없애고, 멤버를 부르는 `.cpp`는 클래스의 전체 모양을 알아야 한다 (9장)."),
 
     keep(h3("7.3", "Init과 Run에 더해지는 일"),
     table([30, 26, 44], ["더할 일", "쓰는 것", "순서에서 따져 볼 것"], [
@@ -588,7 +594,7 @@ ch8 = chapter(8, "구현 미션", [
          ["(나)의 결과는 5.2절 그림의 아랫줄이다."]),
         ("확인하고 커밋한다",
          "확인용으로 넣은 `std::cout` 출력을 모두 지운다. 10장의 여섯 줄을 하나씩 확인하고, 이 강에서 바꾼 것을 커밋 "
-         "하나로 묶는다. 커밋한 뒤에 10.1절의 명령으로 4월의 코드와 비교한다. **통과:** `Client/`에서 "
+         "하나로 묶는다. 커밋한 뒤에 16장의 완성 코드와 비교한다 (10.1절). **통과:** `Client/`에서 "
          "`glfwSetKeyCallback`과 `glfwGetKey`가 검색되지 않고, 10장의 여섯 줄이 모두 맞다."),
     ]),
 ], lead="한 단계가 끝날 때마다 빌드해서 눈으로 확인한다. 단계마다 “통과”에 적힌 것이 보이면 다음으로 간다. 힌트는 "
@@ -620,12 +626,10 @@ ch10 = chapter(10, "완료 기준", [
         "`Engine/Engine.vcxproj`에서 `InputManager.cpp` 항목이 한 줄이고, 커밋 하나로 묶였다.",
     ]),
 
-    h3("10.1", "끝낸 뒤에: 4월의 코드와 비교한다"),
-    code(r"""
-git diff first-pass-2026-04 -- Engine/Manager Engine/Core Client/main.cpp
-""", lang="text", title="run in the repository root", tag="usage"),
-    p("태그 `first-pass-2026-04`의 1차 코드와 지금 코드를 나란히 보는 명령이다. `--` 뒤는 비교할 경로다. 다른 곳이 왜 "
-      "다른지 설명할 수 있으면 된다. 1차 코드를 줄 단위로 해설한 자료가 `Legacy/ClaudGL_1-3_Input_v3.pdf`다."),
+    h3("10.1", "끝낸 뒤에: 완성 코드와 비교한다"),
+    p("기준을 다 채운 뒤에 16장의 완성 코드를 편다. 작성한 코드를 옆에 두고 `InputManager.cpp`의 함수 여섯과 `Init`, "
+      "`Run`에 더한 줄을 견준다. 다른 곳마다 왜 다른지 설명할 수 있으면 된다. 세 키의 색과 `GLFW_REPEAT`를 다루는 "
+      "방식은 달라도 된다."),
 ], lead="전부 눈이나 검색으로 확인할 수 있는 조건이다.")
 
 ch11 = chapter(11, "생각해 볼 질문", [
@@ -746,16 +750,56 @@ ch14 = chapter(14, "할 일 목록", [
         ["2", "`Client/`에서 `glfwSetKeyCallback`과 `glfwGetKey`를 검색한다", "한 건도 나오지 않는다"],
         ["3", "10장의 여섯 줄을 하나씩 확인한다", "여섯 줄에 모두 표시했다"],
         ["4", "이 강에서 바꾼 것을 커밋 하나로 묶는다", "`git log`에 이 강의 커밋이 하나다"],
-        ["5", "커밋한 뒤 10.1절의 명령으로 4월의 코드와 비교한다", "다른 곳마다 왜 다른지 설명할 수 있다"],
+        ["5", "커밋한 뒤 16장의 완성 코드와 비교한다 (10.1절)", "다른 곳마다 왜 다른지 설명할 수 있다"],
     ]),
 ], lead="8장의 문장만으로 무엇을 하라는 것인지 분명하지 않을 때 보는 목록이다. 단계마다 할 일을 한 줄씩 풀고, 됐는지 "
         "보는 법을 옆에 적었다. 어떻게 하는지는 적지 않았다. 그것은 2 〜 7장과 8장의 힌트에 있다.", pb=True)
+
+L = "1-3"
+ch15 = chapter(15, "시작 코드", [
+    p("1-2강의 완성 코드(1-2강 16장)와 같다. 이 강에서 고치는 세 파일만 다시 싣는다. `framework.h`, 두 `pch.h`, "
+      "`InputKeys.h`는 1-1강 16장 그대로이고 이 강에서 바뀌지 않는다."),
+    listing(L, "start", "Engine/Core/EngineCore.h"),
+    listing(L, "start", "Engine/Core/EngineCore.cpp"),
+    listing(L, "start", "Client/main.cpp"),
+], lead="이 강의 미션이 출발하는 상태다. 엔진에는 루프와 Update 콜백이 있고, 입력을 다루는 코드는 아직 없다.", pb=True)
+
+ch16 = chapter(16, "완성 코드", [
+    box("warn", "먼저 해 보고 본다",
+        "8장의 미션을 직접 해 본 뒤에 견주어 보는 용도다. 7.2절의 선언을 그대로 채운 한 가지 답이다. 색처럼 직접 "
+        "고르기로 한 것은 다른 것이 맞다."),
+    h3("16.1", "새 파일: InputManager"),
+    listing(L, "final", "Engine/Manager/InputManager.h"),
+    listing(L, "final", "Engine/Manager/InputManager.cpp"),
+    ul([
+        "**`cbSetKey`는 `GLFW_REPEAT`에도 칸을 켠다.** `action != GLFW_RELEASE`이면 눌린 것으로 본다. 이미 켜진 칸을 다시 "
+        "켜는 것이라 결과는 같다. 4단계에서 직접 정하기로 한 부분이다.",
+        "**두 배열의 선언에 초기값이 없다.** 지금은 `make_unique`가 0으로 채워 주어서 문제없이 돈다. 왜 그런지와 "
+        "고치는 일은 1-4강 5.3절이다 (7.4절).",
+        "**콜백은 -1만 거른다.** 위쪽 범위는 보지 않는다. 이것도 7.4절에 남겨 둔 자리다.",
+    ]),
+    h3("16.2", "바뀐 파일: EngineCore"),
+    p("색이 깔린 줄이 시작 코드에 없던 줄이다."),
+    listing(L, "final", "Engine/Core/EngineCore.h", base="start"),
+    listing(L, "final", "Engine/Core/EngineCore.cpp", base="start"),
+    ul([
+        "**`Init`의 세 줄은 7.3절 표의 순서다.** 입력 관리자를 만들고, 창에 엔진의 주소를 맡기고, 그다음에 키 콜백을 단다.",
+        "**입력의 `Update()`는 게임 코드 뒤에 있다.** `Run`에서 엔진의 `Update` 다음 줄이다 (5.2절의 그림).",
+        "**`EngineCore.cpp`가 `InputManager.h`를 포함한다.** 입력 관리자를 만들고, 없애고, 멤버를 부르는 곳이라 클래스의 "
+        "전체 모양이 필요하다 (9장의 둘째 줄).",
+    ]),
+    h3("16.3", "바뀐 파일: main"),
+    listing(L, "final", "Client/main.cpp", base="start"),
+    p("시작 코드와 완성 코드는 MinGW-w64의 GCC 13(C++20)으로 경고 없이 컴파일하고 Wine에서 실행해 확인했다. "
+      "D를 누르면 배경색이 바뀌고, 꾹 눌러도 `IsKeyPressed`는 한 번만 참이 된다. MSVC로 빌드해 보지는 않았다."),
+], lead="8단계까지 끝낸 상태다. 1단계의 임시 콜백과 확인용 출력은 남아 있지 않다. 1-2강에서 시간으로 바꾸던 배경색은 "
+        "키로 바꾸는 코드로 갈았다.", pb=True)
 
 if __name__ == "__main__":
     info = build(
         {"title": f"ClaudGL Engine {ME['id']} {ME['title']} v{ME['ver']}",
          "footer": f"ClaudGL Engine · {ME['id']} {ME['title']} · v{ME['ver']}"},
-        COVER, [ch1, ch2, ch3, ch4, ch5, ch6, ch7, ch8, ch9, ch10, ch11, ch12, ch13, ch14], OUT_HTML,
+        COVER, [ch1, ch2, ch3, ch4, ch5, ch6, ch7, ch8, ch9, ch10, ch11, ch12, ch13, ch14, ch15, ch16], OUT_HTML,
     )
     pages = render(OUT_HTML, OUT_PDF)
     print(f"pdf: {OUT_PDF} ({pages} pages)")

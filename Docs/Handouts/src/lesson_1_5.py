@@ -15,6 +15,13 @@ check each task, plus a default choice for each decision of 6.2 for when the
 reader is stuck. Chapters 1 to 12 keep their numbers; the eight mission steps
 keep their numbers and meaning.
 
+Version 5 (2026-12-29): self-contained. Project-file and header line numbers
+are gone, the tables of 1.1 point at the start code, and two chapters are new:
+14 "시작 코드" (the final code of lesson 1-4) and 15 "완성 코드". Chapters 1 to
+13 and the eight missions keep their numbers. The code lives in
+src/code/1-5/{start,final}; it was compiled with MinGW-w64 GCC 13 and run
+under Wine, not built with MSVC.
+
 Run:  python -I src/lesson_1_5.py      (from Docs/Handouts, with the handout venv)
 """
 from __future__ import annotations
@@ -34,8 +41,6 @@ ME = lesson("1-5")
 OUT_PDF = ROOT / handout_name(ME["id"])
 OUT_HTML = ROOT / "_build" / "lesson_1_5.html"
 
-# Project files (.vcxproj, .gitignore, framework.h, glad.h) were read on this day.
-READ_DATE = "2026-11-16"
 
 # HTML collapses runs of ordinary spaces, so padding shown inside an inline code
 # chip is written with no-break spaces.
@@ -49,27 +54,27 @@ COVER = cover(
     [
         ("목표 결과물", "콘솔과 파일에 시각·레벨·카테고리가 붙은 로그가 찍히고, `std::cout`은 로거 안에만 남는다"),
         ("핵심 개념", "로그 레벨과 카테고리 · 매크로와 `std::source_location` · `std::format` · 콘솔 색 · 버퍼와 flush"),
-        ("선수 지식", "1-1 〜 1-3강을 끝낸 코드. 1-4강은 먼저 끝냈어도, 아직이어도 된다 (6.4절)"),
+        ("선수 지식", "1-1 〜 1-3강의 내용. 1-4강은 먼저 끝냈어도, 아직이어도 된다 (6.4절)"),
         ("예상 시간", f"읽기 1시간 + 구현 3시간 남짓 (계획서 기준 {ME['hours']}시간)"),
         ("건드릴 파일", "`Engine/Enum/LogLevel.h`, `Engine/Core/Logger.h`·`.cpp` (새 파일), `Engine/Core/EngineCore.cpp`, "
                    "`Engine/Manager/InputManager.cpp`, `Client/main.cpp`"),
-        ("코드 기준", f"엔진 코드는 함수 이름으로 가리킨다. 프로젝트 설정과 헤더의 줄 번호는 {READ_DATE}의 파일 기준이다"),
+        ("코드 기준", "자료 안의 코드만 쓴다. 14장의 시작 코드에서 출발해 15장의 완성 코드로 끝난다"),
     ],
     note=("읽는 법",
           "Logger는 이 강에서 처음부터 만든다. 1.2절의 선언이 뼈대이고 본체는 전부 직접 쓴다. 2 〜 5장의 개념과 함수 설명을 "
           "읽은 뒤, 6장에서 결정할 것을 적고 7장의 미션을 순서대로 구현한다. 미션이 무엇을 하라는 것인지 분명하지 "
-          "않으면 13장의 할 일 목록을 본다. 코드 블록은 완성본이 아니다."),
+          "않으면 13장의 할 일 목록을 본다. 완성 코드는 맨 뒤 15장에 있으니 미션을 해 본 뒤에 본다."),
     toc=["왜 필요한가", "로그 한 줄의 구성", "호출한 자리를 어떻게 아는가", "메시지 조립: std::format",
          "어디에 쓰는가: 콘솔과 파일", "설계", "구현 미션", "흔한 함정", "완료 기준", "생각해 볼 질문", "해설", "용어집",
-         "할 일 목록"],
+         "할 일 목록", "시작 코드", "완성 코드"],
 )
 
 # --------------------------------------------------------------------------
 
 ch1 = chapter(1, "왜 필요한가", [
     h3("1.1", "지금 엔진이 말하는 방식"),
-    p("1-1 〜 1-3강에서 쓴 코드에는 “문제가 생긴 자리”가 적어도 세 곳 있다. 그 자리에서 엔진이 무엇을 하는지는 "
-      "직접 쓴 코드에 달려 있으므로, 미션에 들어가기 전에 아래 표의 자리를 열어 지금 무슨 일이 일어나는지 적어 둔다."),
+    p("1-1 〜 1-4강에서 쓴 코드에는 “문제가 생긴 자리”가 적어도 세 곳 있다. 미션에 들어가기 전에 14장의 시작 코드에서 "
+      "아래 표의 자리를 찾아, 지금 무슨 일이 일어나는지 적어 둔다."),
     table([28, 30, 42], ["확인할 것", "볼 자리", "왜 문제인가"], [
         ["Update 콜백 없이 `Run()`을 불렀을 때", "`GEngine::Run`",
          "말이 없으면 “창은 뜨는데 아무 일도 없다”의 이유를 알 수 없다. `std::cout`으로 한 줄 찍고 있다면 그 줄에는 "
@@ -336,7 +341,7 @@ ch4 = chapter(4, "메시지 조립: std::format", [
                ("`args`", "끼워 넣을 값들. 개수와 타입이 `fmt`와 맞는지 컴파일러가 검사한다")],
        returns="완성된 `std::string`. 호출할 때마다 새로 만들어진다",
        fails="`{}`의 개수나 형식 지정이 인자와 맞지 않으면 컴파일 오류가 난다",
-       notes=[("헤더", "`<format>`. C++20이 필요하다 (프로젝트 설정은 `Engine/Engine.vcxproj:149`)")],
+       notes=[("헤더", "`<format>`. C++20이 필요하다 (프로젝트의 ‘C++ 언어 표준’ 설정. 1-1강 16.1절)")],
        lib="C++20"),
     keep(table([20, 42, 38], ["표기", "뜻", "예 → 결과"], [
         ["`{}`", "다음 인자를 기본 모양으로", "`{}` , 42 → `42`"],
@@ -456,8 +461,7 @@ std::cout << "\x1b[31m" << "red" << "\x1b[0m" << " normal\n";   // 31 = red, 0 =
        "이 프로세스의 표준 입력·출력·오류 가운데 하나를 가리키는 핸들을 돌려준다.",
        params=[("`nStdHandle`", "`STD_OUTPUT_HANDLE`, `STD_ERROR_HANDLE`, `STD_INPUT_HANDLE` 중 하나")],
        returns="핸들. `std::cout`이 쓰는 곳은 `STD_OUTPUT_HANDLE`이다",
-       fails="`INVALID_HANDLE_VALUE`. 콘솔이 아예 없는 프로그램에서는 `NULL`이 올 수 있다. Client는 콘솔 프로그램이다"
-             "(`Client/Client.vcxproj:142`)",
+       fails="`INVALID_HANDLE_VALUE`. 콘솔이 아예 없는 프로그램에서는 `NULL`이 올 수 있다. Client는 콘솔 프로그램이다",
        notes=[("헤더", "`<Windows.h>`")],
        lib="Win32"),
     fn("GetConsoleMode", "BOOL GetConsoleMode(HANDLE hConsoleHandle, LPDWORD lpMode);",
@@ -536,7 +540,8 @@ std::cout << "\x1b[31m" << "red" << "\x1b[0m" << " normal\n";   // 31 = red, 0 =
         "**파일이 생기는 곳은 실행하는 방법에 달렸다.** 상대 경로는 작업 디렉터리 기준이다. Visual Studio에서 실행하면 "
         "기본 작업 디렉터리는 프로젝트 폴더라서 `Client/` 아래에 생긴다. 경로를 제대로 다루는 일은 1-7강이다.",
         "**파일에는 색 코드를 넣지 않는다.** 메모장으로 열었을 때 `[31m`이 섞여 보인다.",
-        f"**확장자를 `.log`로 하면 저장소에 올라가지 않는다.** `.gitignore`에 이미 `*.log`가 있다 (96행, {READ_DATE} 확인).",
+        "**로그 파일은 저장소에 올리지 않는다.** 실행할 때마다 바뀌는 결과물이다. Visual Studio용 `.gitignore`에는 보통 "
+        "`*.log`가 들어 있어서, 확장자를 `.log`로 하면 저절로 빠진다.",
     ]),
     layers([
         ("CALL SITE", [("Engine 코드", "`EngineCore.cpp`, `InputManager.cpp`"), ("Client 코드", "`main.cpp`")]),
@@ -718,10 +723,9 @@ ch8 = chapter(8, "흔한 함정", [
          "`Shutdown()`에 중단점을 걸어 본다"],
         ["로그 파일이 보이지 않는다", "상대 경로가 작업 디렉터리 기준이다", "프로젝트 속성 → 디버깅 → 작업 디렉터리"],
         ["형식 문자열이 상수가 아니라는 컴파일 오류", "변수에 담긴 문자열을 형식으로 넘겼다", "4.1절의 `std::vformat`"],
-        ["`APIENTRY` 매크로 재정의 경고 (C4005)", "pch가 glad를 먼저 넣는다 (`Engine/framework.h:5`). "
-                                         "`include/glad/glad.h:31` 〜 `:33`이 `APIENTRY`를 정의해 두고, 뒤에 "
+        ["`APIENTRY` 매크로 재정의 경고 (C4005)", "pch가 glad를 먼저 넣는다. `glad.h`가 `APIENTRY`를 정의해 두고, 뒤에 "
                                          "포함한 `Windows.h`가 다시 정의한다",
-         "빌드 출력 창. 실제로 나는지 빌드해서 확인하지는 않았다"],
+         "빌드 출력 창. `Windows.h`를 포함하기 직전에 `#undef APIENTRY`를 둔다 (15장의 `Logger.cpp`)"],
         ["`std::min`, `std::max`에서 엉뚱한 구문 오류", "`Windows.h`가 `min`, `max`를 매크로로 정의한다",
          "`Windows.h`를 포함하기 전에 `NOMINMAX`를 정의하거나, 포함을 `Logger.cpp` 안에만 둔다"],
         ["새 파일의 함수에서 `LNK2019`", "새 `.cpp`가 Engine 프로젝트에 들어가지 않았거나 Engine을 다시 빌드하지 않았다",
@@ -742,7 +746,7 @@ ch9 = chapter(9, "완료 기준", [
     console(Raw(
         '<span class="dim">[14:02:07.101]</span> <span class="ok">[Info ]</span> [Core ] Logger initialized: ClaudGL.log '
         '<span class="dim">(Logger.cpp:33)</span>\n'
-        '<span class="dim">[14:02:07.318]</span> <span class="ok">[Info ]</span> [Core ] Engine initialized: 1600x1600 '
+        '<span class="dim">[14:02:07.318]</span> <span class="ok">[Info ]</span> [Core ] Engine initialized: 800x600 '
         '<span class="dim">(EngineCore.cpp:52)</span>\n'
         '<span class="dim">[14:02:07.320]</span> <span class="warn">[Warn ]</span> [Core ] Update callback is not set '
         '<span class="dim">(EngineCore.cpp:71)</span>\n'
@@ -782,7 +786,7 @@ ch11 = chapter(11, "해설", [
          "`do { … } while ( 0 )`은 끝에 `;`가 붙어야 비로소 한 문장이 되므로, 호출부의 `;`를 자연스럽게 받아 준다. (3.1절)"),
         ("Visual Studio에서는 `Client/` 폴더, 더블클릭하면 `Client.exe`가 있는 폴더.",
          "상대 경로는 작업 디렉터리 기준이다. Visual Studio의 기본 작업 디렉터리는 프로젝트 폴더이고, 탐색기는 "
-         "실행 파일이 있는 폴더(`Client/Client.vcxproj:86`의 `OutDir`)를 작업 디렉터리로 준다. (5.3절)"),
+         "실행 파일이 있는 폴더(Client의 출력 디렉터리)를 작업 디렉터리로 준다. (5.3절)"),
         ("두 객체가 파괴되는 순서를 확인해야 한다.",
          "함수 안의 `static` 객체는 생성이 끝난 순서의 반대로 파괴된다. `main`에서 `GEngine::Get()`이 먼저 불리고 "
          "`GLogger::Get()`이 그 뒤에 처음 불렸다면 Logger가 먼저 사라지고, `~GEngine()`은 이미 파괴된 객체에 로그를 "
@@ -913,11 +917,58 @@ ch13 = chapter(13, "할 일 목록", [
 ], lead="미션의 문장만으로 무엇을 하라는 것인지 분명하지 않을 때 보는 목록이다. 미션마다 할 일을 한 줄씩 풀고, 됐는지 "
         "보는 법을 옆에 적었다. 어떻게 하는지는 적지 않았다. 그것은 2 〜 5장과 미션의 힌트에 있다.", pb=True)
 
+L = "1-5"
+ch14 = chapter(14, "시작 코드", [
+    p("1-4강의 완성 코드(1-4강 15장)와 같다. 이 강에서 고치는 세 파일만 다시 싣는다. `EngineCore.h`, `InputManager.h`는 "
+      "1-4강 15장 그대로이고, `framework.h`, 두 `pch.h`, `InputKeys.h`는 1-1강 16장 그대로다. 이 넷은 이 강에서 바뀌지 않는다."),
+    listing(L, "start", "Engine/Core/EngineCore.cpp"),
+    listing(L, "start", "Engine/Manager/InputManager.cpp"),
+    listing(L, "start", "Client/main.cpp"),
+    table([34, 66], ["1.1절 표의 자리", "시작 코드에서 일어나는 일"], [
+        ["Update 콜백 없이 `Run()`", "`std::cout`으로 한 줄 찍고 돈다"],
+        ["GLAD가 실패한 분기", "아무것도 찍지 않고 `GLADFailed`를 돌려준다. 어느 단계인지는 `main`이 `std::cerr`로 찍는다"],
+        ["잘못된 키로 조회", "말없이 `false`를 돌려준다"],
+        ["그 밖에 글자를 찍는 곳", "GLFW 오류 콜백의 `std::cerr`, `main`의 `std::cerr`"],
+    ], cell_cls=["lab", ""], compact=True),
+], lead="이 강의 미션이 출발하는 상태다. 엔진이 말하는 수단은 `std::cout`과 `std::cerr`뿐이다.", pb=True)
+
+ch15 = chapter(15, "완성 코드", [
+    box("warn", "먼저 해 보고 본다",
+        "7장의 미션을 직접 해 본 뒤에 견주어 보는 용도다. 1.2절의 선언과 13.1절의 기본 선택을 따른 한 가지 답이고, "
+        "다른 결정을 했다면 모양이 다른 것이 맞다."),
+    h3("15.1", "새 파일: LogLevel과 Logger"),
+    listing(L, "final", "Engine/Enum/LogLevel.h"),
+    listing(L, "final", "Engine/Core/Logger.h"),
+    listing(L, "final", "Engine/Core/Logger.cpp"),
+    ul([
+        "**도우미 넷은 `Logger.cpp`의 이름 없는 이름 공간에 있다.** 레벨의 글자, 레벨의 색, 지금 시각, 경로에서 파일 "
+        "이름만 떼기다. 헤더에 두지 않아서 `Logger.h`를 포함하는 파일이 `<chrono>`나 `Windows.h`를 떠안지 않는다 (6.3절의 질문).",
+        "**공통 부분을 먼저 만들고 색만 덧붙인다.** `text` 한 줄을 조립한 뒤, 콘솔에는 색 코드로 감싸서, 파일에는 그대로 쓴다.",
+        "**색 요청이 실패하면 색 없이 찍는다.** `_use_color`가 그 결과를 든다. 출력을 파일로 돌렸을 때 색 코드가 섞이지 않는다.",
+        "**파일을 열지 못하면 경고 한 줄을 남기고 콘솔만 쓴다.** 로그 파일이 없다고 프로그램을 멈추지는 않는다.",
+        "**`Windows.h` 앞의 두 줄.** `NOMINMAX`는 `min`·`max` 매크로를 막고, `#undef APIENTRY`는 재정의 경고를 막는다 (8장).",
+    ]),
+    h3("15.2", "바뀐 파일"),
+    p("색이 깔린 줄이 시작 코드에 없던 줄이다. `<iostream>`은 `Logger.cpp`에만 남는다."),
+    listing(L, "final", "Engine/Core/EngineCore.cpp", base="start"),
+    listing(L, "final", "Engine/Manager/InputManager.cpp", base="start"),
+    listing(L, "final", "Client/main.cpp", base="start"),
+    ul([
+        "**Logger는 엔진보다 먼저 켜지고 나중에 꺼진다.** `main`의 첫 줄과 마지막 줄이다. 엔진의 `Init`이 실패한 분기에서도 "
+        "끄고 나간다.",
+        "**잘못된 키의 경고는 조회할 때마다 찍힌다.** 프레임마다 부르면 같은 줄이 이어진다. 이 자리를 버그로 볼지 실패로 "
+        "볼지는 1-6강에서 다시 정한다.",
+    ]),
+    p("시작 코드와 완성 코드는 MinGW-w64의 GCC 13(C++20)으로 경고 없이 컴파일하고 Wine에서 실행해 확인했다. 여섯 레벨이 "
+      "한 줄씩 찍히고, 최소 레벨을 `Warning`으로 올리면 그 아래 레벨이 콘솔과 파일에서 사라진다. 로그 파일에는 색 코드가 "
+      "없다. MSVC로 빌드해 보지는 않았고, 콘솔의 색은 Windows 콘솔에서 직접 보지 못했다."),
+], lead="미션 8까지 끝낸 상태다. 시험하려고 넣은 호출은 남아 있지 않다.", pb=True)
+
 if __name__ == "__main__":
     info = build(
         {"title": f"ClaudGL Engine {ME['id']} {ME['title']} v{ME['ver']}",
          "footer": f"ClaudGL Engine · {ME['id']} {ME['title']} · v{ME['ver']}"},
-        COVER, [ch1, ch2, ch3, ch4, ch5, ch6, ch7, ch8, ch9, ch10, ch11, ch12, ch13], OUT_HTML,
+        COVER, [ch1, ch2, ch3, ch4, ch5, ch6, ch7, ch8, ch9, ch10, ch11, ch12, ch13, ch14, ch15], OUT_HTML,
     )
     pages = render(OUT_HTML, OUT_PDF)
     print(f"pdf: {OUT_PDF} ({pages} pages)")

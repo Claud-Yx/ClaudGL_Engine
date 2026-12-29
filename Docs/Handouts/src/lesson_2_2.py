@@ -1,19 +1,20 @@
 """Lesson 2-2 -- the first triangle (second lesson of Part 2, mission-style handout).
 
-The engine code this lesson builds on is written by the reader in lessons 1-1
-to 1-6 and 2-1, so the handout points at it by function name, never by line
-number, and uses the canonical names of the earlier handouts (GEngine::Init,
-cbUpdate, cbFramebufferSize, LOG_INFO, ASSERT, cbGLDebugMessage). File:line is
-given only for the library header include/glad/glad.h, read on READ_DATE.
+Self-contained: the lesson starts from the code printed in chapter 15 (the
+finished code of lesson 2-1) and ends at the code printed in chapter 16. It
+never refers to the state of the real engine folder, and it names library
+headers without line numbers. Both states live in src/code/2-2/{start,final}
+and are printed with listing().
 
 Part 2 writes gl* calls directly and wraps nothing, so this handout shows no
 helper classes. Shader sources are string literals in the code; reading them
 from files, uniforms and GLSL beyond the two smallest shaders belong to lesson
-2-4. Lesson 1-7 (files and paths) is not needed here.
+2-4.
 
 The two shaders of 5.1 are printed in full: GLSL is a language the reader has
-not seen yet, and the pair is the smallest program the pipeline accepts. All
-C++ stays within the mentor rule (declarations, call syntax, anti-patterns).
+not seen yet, and the pair is the smallest program the pipeline accepts. In
+chapters 1 to 14 all C++ stays within the mentor rule (declarations, call
+syntax, anti-patterns); the finished code is in chapter 16 only.
 
 Version 1 (2026-12-27): written ahead of time, before the reader reached this
 lesson. GL behaviour is stated from the OpenGL 4.6 core specification and the
@@ -22,6 +23,16 @@ Driver messages are marked as examples.
 
 Version 2 (2026-12-29): wording only. No phrase speaks to one reader or tells
 one person's story; missions, numbers and code are unchanged.
+
+Version 3 (2026-12-29): self-contained. File:line references are gone, and new
+chapters 15 "시작 코드" and 16 "완성 코드" were added. Chapters 1 to 14 and the ten
+missions keep their numbers. The code was compiled with MinGW-w64 GCC 13 and
+run under Wine with Mesa llvmpipe.
+
+Version 4 (2026-12-29): only the printed code changed, to match the start and
+final code now given in lessons 1-1 to 1-6: EngineCore.h forward-declares
+MInputManager, the key queries are const, Run() reads the clock once before the
+loop, and Init() logs one Info line when it succeeds.
 
 Run:  python -I src/lesson_2_2.py      (from Docs/Handouts, with the handout venv)
 """
@@ -42,9 +53,6 @@ ME = lesson("2-2")
 OUT_PDF = ROOT / handout_name(ME["id"])
 OUT_HTML = ROOT / "_build" / "lesson_2_2.html"
 
-# The library header include/glad/glad.h was read on this day.
-READ_DATE = "2026-12-27"
-
 CHECK_HEADER = ["확인할 것", "볼 자리", "왜 보는가"]
 
 ACCENT = "#B5452F"
@@ -58,18 +66,18 @@ COVER = cover(
     [
         ("목표 결과물", "창 가운데에 삼각형 하나가 그려진다. 마지막에는 꼭짓점마다 색이 달라 안쪽에서 섞인다"),
         ("핵심 개념", "파이프라인 · NDC · VBO · 정점 속성 · VAO · 셰이더 컴파일과 링크 · 드로우 콜 · 뷰포트 변환"),
-        ("선수 지식", "1-1 〜 1-6강과 2-1강을 끝낸 상태의 코드. 특히 2-1강 3 〜 4장과 디버그 콜백. 1-7강은 필요 없다"),
+        ("선수 지식", "1-1 〜 2-1강. 특히 2-1강 3 〜 4장과 디버그 콜백. 출발하는 코드는 15장에 있다"),
         ("예상 시간", f"읽기 2시간 + 구현 3시간 (계획서 기준 {ME['hours']}시간)"),
         ("건드릴 파일", "`Client/main.cpp`. 엔진 쪽 파일은 고치지 않는다"),
-        ("코드 기준", f"엔진 코드는 함수 이름으로 가리킨다. `include/glad/glad.h`의 줄 번호는 {READ_DATE}의 파일 기준이다"),
+        ("코드 기준", "자료 안의 코드만 쓴다. 15장의 시작 코드에서 출발해 16장의 완성 코드로 끝난다"),
     ],
     note=("읽는 법",
           "2장에서 전체 길을 한 번 보고, 3 〜 6장에서 칸을 하나씩 채운다. 7장에서 결정할 것을 적은 뒤 8장의 미션을 "
           "순서대로 한다. 무엇을 하라는 것인지 분명하지 않으면 14장의 할 일 목록을 본다. 삼각형이 나오기 전까지는 "
-          "화면이 그대로이므로 단계마다 “통과”로 확인하며 간다. 코드 블록은 완성본이 아니다."),
+          "화면이 그대로이므로 단계마다 “통과”로 확인하며 간다. 완성 코드는 16장에 있으니 미션을 해 본 뒤에 본다."),
     toc=["왜 필요한가", "파이프라인: 숫자에서 픽셀까지", "정점 데이터와 버퍼", "정점 속성과 VAO",
          "셰이더: 컴파일과 링크", "드로우 콜", "설계", "구현 미션", "흔한 함정", "완료 기준",
-         "생각해 볼 질문", "해설", "용어집", "할 일 목록"],
+         "생각해 볼 질문", "해설", "용어집", "할 일 목록", "시작 코드", "완성 코드"],
 )
 
 # --------------------------------------------------------------------------
@@ -346,8 +354,8 @@ ch1 = chapter(1, "왜 필요한가", [
       "것은 객체마다 안에 무엇이 들어가는가다. `gl*` 호출은 스무 개쯤 된다. 하나가 틀려도 화면은 똑같이 "
       "배경색이므로, 2-1강에서 만든 디버그 콜백이 여기서 처음으로 제 몫을 한다."),
 
-    keep(h3("1.3", "작성한 코드에서 확인할 것"),
-    p("미션의 첫 단계에서 작성한 코드에서 아래 자리를 찾아 적어 둔다. 함수 이름은 앞 강 자료의 이름이다."),
+    keep(h3("1.3", "시작 코드에서 확인할 것"),
+    p("미션의 첫 단계에서 아래 자리를 시작 코드에서 찾아 둔다. `GEngine::Run`만 1-7강 14.6절에 있고 나머지는 15장의 `main.cpp`에 있다."),
     table([32, 30, 38], CHECK_HEADER, [
         ["디버그 콜백이 살아 있는가", "`glDebugMessageCallback`을 부르는 줄, 시작할 때의 로그",
          "이 강의 확인은 절반이 “콜백이 조용한가”다. 콜백이 죽어 있으면 조용한 것이 아무 뜻도 없다 (2-1강 9장)"],
@@ -456,14 +464,13 @@ const float vertices[] = {
        "복사해 넣는다. 그 버퍼에 전에 있던 내용은 버려진다.",
        params=[("`target`", "슬롯의 이름. 정점 데이터는 `GL_ARRAY_BUFFER`. 버퍼의 이름을 받지 않는다 (2-1강 4.3절)"),
                ("`size`", "==바이트== 수. 원소의 개수가 아니다. 타입 `GLsizeiptr`는 포인터와 같은 크기의 부호 있는 "
-                          "정수다 (`include/glad/glad.h:120`)"),
+                          "정수다"),
                ("`data`", "복사해 올 곳의 주소. `nullptr`이면 공간만 잡고 내용은 정해지지 않은 채로 둔다"),
                ("`usage`", "이 데이터를 어떻게 쓸지에 대한 귀띔 (아래 표)")],
        fails="`size`가 음수이면 `GL_INVALID_VALUE`, 슬롯에 아무것도 꽂혀 있지 않으면 `GL_INVALID_OPERATION`, "
              "공간을 잡지 못하면 `GL_OUT_OF_MEMORY`",
        notes=[("복사다", "호출이 돌아온 뒤에는 GL이 `data`를 다시 보지 않는다. 원래 배열은 지워도 되고 고쳐도 "
-                        "버퍼에 닿지 않는다"),
-              ("선언된 곳", "`include/glad/glad.h:1824`. `GL_ARRAY_BUFFER`는 `:464`")],
+                        "버퍼에 닿지 않는다")],
        lib="OpenGL"),
     keep(table([24, 46, 30], ["`usage`", "뜻", "예"], [
         ["`GL_STATIC_DRAW`", "한 번 올리고 여러 번 그린다", "이 강의 삼각형. 대부분의 메시"],
@@ -471,7 +478,7 @@ const float vertices[] = {
         ["`GL_STREAM_DRAW`", "올릴 때마다 한두 번 그리고 버린다", "즉석에서 만드는 디버그 선"],
     ], cell_cls=["lab", "", ""], compact=True),
     p("귀띔일 뿐이라 틀리게 주어도 동작은 같고 속도만 달라질 수 있다. 드라이버는 이 값을 보고 버퍼를 어느 "
-      "메모리에 둘지 정한다. 상수는 `include/glad/glad.h:475`, `:478`, `:481`에 있다.")),
+      "메모리에 둘지 정한다.")),
     box("ex", "예시: size에 무엇을 넣는가", [
         table([44, 14, 42], ["식", "값", "뜻"], [
             ["`sizeof( vertices )` (위의 배열)", "36", "배열 전체의 바이트 수. 넣어야 하는 값이다"],
@@ -488,15 +495,13 @@ const float vertices[] = {
     h3("3.3", "올라갔는지 확인하기"),
     p("버퍼에 데이터를 올려도 화면은 그대로다. 삼각형이 나오기 전까지 이 단계가 됐는지는 상태를 읽어서 확인한다 "
       "(2-1강 3.4절). 아래 두 함수는 이 강의 미션에서 확인용으로만 쓴다."),
-    table([42, 42, 16], ["함수", "하는 일", "선언된 곳"], [
+    table([46, 54], ["함수", "하는 일"], [
         ["`void glGetBufferParameteriv( GLenum target, GLenum pname, GLint* params )`",
-         "슬롯에 꽂힌 버퍼의 성질 하나를 읽는다. `pname`에 `GL_BUFFER_SIZE`를 주면 저장 공간의 바이트 수",
-         "`glad.h:1839`, `:458`"],
+         "슬롯에 꽂힌 버퍼의 성질 하나를 읽는다. `pname`에 `GL_BUFFER_SIZE`를 주면 저장 공간의 바이트 수"],
         ["`void glGetVertexAttribiv( GLuint index, GLenum pname, GLint* params )`",
          "꽂힌 VAO에서 속성 하나의 기록을 읽는다 (4.3절). `GL_VERTEX_ATTRIB_ARRAY_ENABLED`, "
-         "`GL_VERTEX_ATTRIB_ARRAY_BUFFER_BINDING` 등",
-         "`glad.h:1936`, `:487`, `:468`"],
-    ], cell_cls=["lab", "", "c"], compact=True),
+         "`GL_VERTEX_ATTRIB_ARRAY_BUFFER_BINDING` 등"],
+    ], cell_cls=["lab", ""], compact=True),
     p("디버그 콜백에도 소식이 올 수 있다. 2-1강 6.3절 예시의 둘째 메시지가 바로 이 호출 뒤에 오는 알림이다. "
       "버퍼를 어느 메모리에 두었는지 드라이버가 알려 주는 것이고 오류가 아니다. 오지 않는 드라이버도 있다."),
     box("cs", None,
@@ -537,8 +542,7 @@ ch4 = chapter(4, "정점 속성과 VAO", [
              "`pointer`가 0이 아니면 `GL_INVALID_OPERATION`",
        notes=[("값이 틀리면", "`size`, `stride`, `pointer`가 데이터와 맞지 않아도 범위 안이면 오류가 아니다. 엉뚱한 "
                              "자리의 바이트를 좌표로 읽을 뿐이고, 디버그 콜백은 조용하다 (2-1강 1.2절의 둘째 줄)"),
-              ("속성의 개수", "`GL_MAX_VERTEX_ATTRIBS`는 16 이상이다. `glGetIntegerv`로 읽는다 (`include/glad/glad.h:516`)"),
-              ("선언된 곳", "`include/glad/glad.h:2125`. `GL_FLOAT`는 `:255`")],
+              ("속성의 개수", "`GL_MAX_VERTEX_ATTRIBS`는 16 이상이다. `glGetIntegerv`로 읽는다")],
        lib="OpenGL"),
     box("ex", "예시: 그림의 두 버퍼를 서술하는 인자", [
         table([20, 10, 10, 16, 12, 12, 20], ["속성", "`index`", "`size`", "`type`", "`stride`", "offset", "정점 2의 시작"], [
@@ -571,8 +575,7 @@ const void* color_offset = reinterpret_cast<const void*>( offsetof( Vertex, colo
        notes=[("처음 값", "모든 속성이 꺼져 있다. 서술만 하고 켜지 않으면 읽지 않는다"),
               ("꺼진 속성", "오류가 아니다. 셰이더는 모든 정점에서 같은 값 하나를 받는다. 처음 값은 `( 0, 0, 0, 1 )`이다. "
                            "위치 속성이 꺼져 있으면 세 꼭짓점이 한 점에 모여 아무것도 그려지지 않는다"),
-              ("짝", "`glDisableVertexAttribArray`. 서술과 켜기의 순서는 상관없다. 그리기 전에만 둘 다 되어 있으면 된다"),
-              ("선언된 곳", "`include/glad/glad.h:1891`")],
+              ("짝", "`glDisableVertexAttribArray`. 서술과 켜기의 순서는 상관없다. 그리기 전에만 둘 다 되어 있으면 된다")],
        lib="OpenGL"),
 
     h3("4.3", "VAO: 서술을 적어 두는 객체"),
@@ -581,17 +584,16 @@ const void* color_offset = reinterpret_cast<const void*>( offsetof( Vertex, colo
     p("4.1절과 4.2절의 호출이 적는 곳이 정점 배열 객체(VAO)다. VAO는 정점 데이터를 담지 않는다. 데이터는 "
       "버퍼에 있고, VAO는 “어느 버퍼를 어떻게 읽는가”라는 기록만 가진다. 그릴 때는 VAO 하나를 꽂는 것으로 "
       "그 기록 전체가 한 번에 돌아온다."),
-    keep(table([42, 42, 16], ["함수", "하는 일", "선언된 곳"], [
-        ["`void glGenVertexArrays( GLsizei n, GLuint* arrays )`", "쓰이지 않은 VAO 이름 `n`개를 준다. 이름만 준다",
-         "`glad.h:2400`"],
+    keep(table([46, 54], ["함수", "하는 일"], [
+        ["`void glGenVertexArrays( GLsizei n, GLuint* arrays )`", "쓰이지 않은 VAO 이름 `n`개를 준다. 이름만 준다"],
         ["`void glBindVertexArray( GLuint array )`",
          "VAO를 꽂는다. 슬롯이 하나뿐이라 `target`이 없다. 처음 꽂을 때 객체가 생긴다. 0을 주면 뽑는다. 받은 적 "
-         "없는 이름이면 `GL_INVALID_OPERATION`", "`glad.h:2394`"],
+         "없는 이름이면 `GL_INVALID_OPERATION`"],
         ["`void glDeleteVertexArrays( GLsizei n, const GLuint* arrays )`",
-         "VAO를 없앤다. 꽂혀 있던 것이면 슬롯이 0이 된다. 가리키던 버퍼는 지워지지 않는다", "`glad.h:2397`"],
-    ], cell_cls=["lab", "", "c"], compact=True),
+         "VAO를 없앤다. 꽂혀 있던 것이면 슬롯이 0이 된다. 가리키던 버퍼는 지워지지 않는다"],
+    ], cell_cls=["lab", ""], compact=True),
     p("받고, 꽂고, 고치고, 지우는 차례는 2-1강 4.2절의 버퍼와 같다. 2-1강 미션 3에서 같은 차례를 다뤘다. "
-      "꽂혀 있는 VAO의 이름은 `glGetIntegerv`에 `GL_VERTEX_ARRAY_BINDING`을 주어 읽는다(`include/glad/glad.h:812`).")),
+      "꽂혀 있는 VAO의 이름은 `glGetIntegerv`에 `GL_VERTEX_ARRAY_BINDING`을 주어 읽는다.")),
     keep(table([50, 50], ["VAO에 기록되는 것", "VAO에 기록되지 않는 것"], [
         ["속성마다: 켜졌는가", "`GL_ARRAY_BUFFER` 슬롯에 지금 무엇이 꽂혀 있는가"],
         ["속성마다: `size`, `type`, `normalized`, `stride`, offset", "버퍼 안의 데이터"],
@@ -689,7 +691,6 @@ const char* source = R"(#version 460 core
                          "있지만 이 강의에서는 둘만 쓴다")],
        returns="새 셰이더 객체의 이름. 만들지 못하면 0",
        fails="`type`이 셰이더 단계의 상수가 아니면 `GL_INVALID_ENUM`이고 0을 돌려준다",
-       notes=[("선언된 곳", "`include/glad/glad.h:1876`. 상수 둘은 `:520`, `:519`")],
        lib="OpenGL"),
     fn("glShaderSource",
        "void glShaderSource(GLuint shader, GLsizei count, const GLchar *const*string, const GLint *length);",
@@ -698,10 +699,9 @@ const char* source = R"(#version 460 core
                ("`count`", "문자열의 개수. 소스를 여러 조각으로 나눠 넘길 수 있고, GL이 차례로 이어 붙인다. 통째로 "
                           "넘기면 1"),
                ("`string`", "문자열의 주소가 `count`개 든 배열. 문자열이 하나여도 “포인터의 주소”를 넘긴다. "
-                           "`GLchar`는 `char`다 (`include/glad/glad.h:108`)"),
+                           "`GLchar`는 `char`다"),
                ("`length`", "문자열마다의 글자 수가 든 배열. `nullptr`이면 모두 0으로 끝나는 문자열로 읽는다")],
-       notes=[("복사다", "GL이 글자를 객체 안으로 복사한다. 호출이 돌아온 뒤 원래 문자열은 없어져도 된다"),
-              ("선언된 곳", "`include/glad/glad.h:1951`")],
+       notes=[("복사다", "GL이 글자를 객체 안으로 복사한다. 호출이 돌아온 뒤 원래 문자열은 없어져도 된다")],
        lib="OpenGL"),
     fn("glCompileShader", "void glCompileShader(GLuint shader);",
        "셰이더 객체에 들어 있는 소스를 컴파일한다. 결과는 객체 안에 기록된다.",
@@ -709,7 +709,6 @@ const char* source = R"(#version 460 core
        returns="없다. 성공했는지도 돌려주지 않는다",
        fails="GLSL이 틀려도 GL 오류는 나지 않는다. `glGetError`는 `GL_NO_ERROR`를 준다. `gl*` 호출의 규칙을 어긴 것이 "
              "아니라 넘긴 글이 틀린 것이기 때문이다. 결과는 직접 물어야 한다 (5.3절)",
-       notes=[("선언된 곳", "`include/glad/glad.h:1870`")],
        lib="OpenGL"),
 
     h3("5.3", "컴파일 결과는 물어야 안다"),
@@ -718,7 +717,6 @@ const char* source = R"(#version 460 core
        params=[("`pname`", "`GL_COMPILE_STATUS`: 마지막 컴파일이 성공했으면 `GL_TRUE`, 아니면 `GL_FALSE`. "
                           "`GL_INFO_LOG_LENGTH`: 컴파일러가 남긴 글의 길이. 끝의 0을 포함한 글자 수이고, 글이 없으면 0"),
                ("`params`", "값을 받을 `GLint` 하나의 주소")],
-       notes=[("선언된 곳", "`include/glad/glad.h:1912`. 상수 둘은 `:547`, `:550`")],
        lib="OpenGL"),
     fn("glGetShaderInfoLog",
        "void glGetShaderInfoLog(GLuint shader, GLsizei bufSize, GLsizei *length, GLchar *infoLog);",
@@ -726,8 +724,7 @@ const char* source = R"(#version 460 core
        params=[("`bufSize`", "`infoLog`가 가리키는 곳의 크기(글자 수). 끝의 0까지 포함해 이만큼만 적는다. 글이 더 길면 잘린다"),
                ("`length`", "실제로 적은 글자 수(끝의 0은 빼고)를 받을 곳. 필요 없으면 `nullptr`"),
                ("`infoLog`", "글을 받을 곳. `GL_INFO_LOG_LENGTH`로 길이를 먼저 물어 그만큼 잡거나, 넉넉한 고정 크기로 잡는다")],
-       notes=[("성공해도 글이 있을 수 있다", "경고만 있는 경우다. 성공 여부는 글의 유무가 아니라 `GL_COMPILE_STATUS`로 가린다"),
-              ("선언된 곳", "`include/glad/glad.h:1915`")],
+       notes=[("성공해도 글이 있을 수 있다", "경고만 있는 경우다. 성공 여부는 글의 유무가 아니라 `GL_COMPILE_STATUS`로 가린다")],
        lib="OpenGL"),
     box("ex", "예시: 세미콜론 하나를 뺐을 때", [
         p("정점 셰이더의 `gl_Position = vec4( aPos, 1.0 )` 뒤에서 세미콜론을 뺀다. C++ 빌드는 성공한다. 실행하면 "
@@ -747,18 +744,17 @@ const char* source = R"(#version 460 core
       "빠뜨릴 수 없는 길이다."),
 
     h3("5.4", "링크: 둘을 하나로"),
-    keep(table([42, 42, 16], ["함수", "하는 일", "선언된 곳"], [
-        ["`GLuint glCreateProgram( void )`", "빈 프로그램 객체를 만들고 이름을 돌려준다. 실패하면 0", "`glad.h:1873`"],
+    keep(table([46, 54], ["함수", "하는 일"], [
+        ["`GLuint glCreateProgram( void )`", "빈 프로그램 객체를 만들고 이름을 돌려준다. 실패하면 0"],
         ["`void glAttachShader( GLuint program, GLuint shader )`",
-         "셰이더 객체를 프로그램에 붙인다. 이미 붙어 있으면 `GL_INVALID_OPERATION`", "`glad.h:1864`"],
+         "셰이더 객체를 프로그램에 붙인다. 이미 붙어 있으면 `GL_INVALID_OPERATION`"],
         ["`void glLinkProgram( GLuint program )`",
-         "붙어 있는 셰이더들을 이어 실행할 수 있는 프로그램으로 만든다. 결과는 객체 안에 기록되고, 돌려주는 값은 없다",
-         "`glad.h:1948`"],
+         "붙어 있는 셰이더들을 이어 실행할 수 있는 프로그램으로 만든다. 결과는 객체 안에 기록되고, 돌려주는 값은 없다"],
         ["`void glGetProgramiv( GLuint program, GLenum pname, GLint* params )`",
-         "`GL_LINK_STATUS`와 `GL_INFO_LOG_LENGTH`를 읽는다. 뜻은 셰이더 쪽과 같다", "`glad.h:1906`, `:548`"],
+         "`GL_LINK_STATUS`와 `GL_INFO_LOG_LENGTH`를 읽는다. 뜻은 셰이더 쪽과 같다"],
         ["`void glGetProgramInfoLog( GLuint program, GLsizei bufSize, GLsizei* length, GLchar* infoLog )`",
-         "링커가 남긴 글을 복사한다. 인자의 뜻은 `glGetShaderInfoLog`와 같다", "`glad.h:1909`"],
-    ], cell_cls=["lab", "", "c"], compact=True),
+         "링커가 남긴 글을 복사한다. 인자의 뜻은 `glGetShaderInfoLog`와 같다"],
+    ], cell_cls=["lab", ""], compact=True),
     p("확인하는 절차가 컴파일과 똑같다. 시키고, 상태를 묻고, 실패했으면 글을 읽는다. 함수의 이름만 `Shader`에서 "
       "`Program`으로 바뀐다. 한 프로그램에서 이 절차를 세 번(셰이더 둘, 프로그램 하나) 되풀이하게 된다.")),
     keep(table([22, 39, 39], ["", "컴파일이 잡는다", "링크가 잡는다"], [
@@ -777,8 +773,7 @@ const char* source = R"(#version 460 core
        fails="링크에 성공한 적이 없는 프로그램이면 `GL_INVALID_OPERATION`이고 현재 프로그램은 바뀌지 않는다",
        notes=[("상태다", "다시 바꿀 때까지 남는다. 프레임이 넘어가도 그대로다 (2-1강 3.3절)"),
               ("프로그램 없이 그리면", "오류가 아니다. 결과가 정해져 있지 않고, 대개 아무것도 그려지지 않는다. 디버그 콜백은 조용하다"),
-              ("읽기", "`glGetIntegerv`에 `GL_CURRENT_PROGRAM`을 주면 현재 프로그램의 이름이 나온다 (`include/glad/glad.h:559`)"),
-              ("선언된 곳", "`include/glad/glad.h:1954`")],
+              ("읽기", "`glGetIntegerv`에 `GL_CURRENT_PROGRAM`을 주면 현재 프로그램의 이름이 나온다")],
        lib="OpenGL"),
 
     h3("5.5", "셰이더 객체는 링크가 끝나면 필요 없다"),
@@ -793,8 +788,8 @@ const char* source = R"(#version 460 core
          "프로그램 객체를 지운다. 현재 프로그램이면 표시만 되고, 다른 프로그램으로 바뀔 때 사라진다. 붙어 있던 "
          "셰이더는 떼어진다"],
     ], cell_cls=["lab", ""], compact=True),
-    p("선언은 `include/glad/glad.h:1885`, `:1882`, `:1879`에 있다. 그 이름이 지금 객체인지는 `glIsShader`와 "
-      "`glIsProgram`으로 묻는다(`:1945`, `:1942`). 셰이더 객체를 언제 지울지는 7.2절에서 정한다."),
+    p("어떤 이름이 지금 객체인지는 `glIsShader`와 "
+      "`glIsProgram`으로 묻는다. 셰이더 객체를 언제 지울지는 7.2절에서 정한다."),
     h3("5.6", "단계 사이로 값 넘기기"),
     p("정점 셰이더가 `out`으로 선언한 변수와 프래그먼트 셰이더가 `in`으로 선언한 변수는, 이름과 타입이 같으면 "
       "링크할 때 이어진다. 정점 셰이더는 꼭짓점마다 값을 하나씩 적는다. 래스터화 단계가 세 꼭짓점의 값을 섞어 "
@@ -842,8 +837,7 @@ ch6 = chapter(6, "드로우 콜", [
                                   "있다. 전부 규칙에 맞는 호출이고, 아무것도 그려지지 않을 뿐이다"),
               ("버퍼보다 많이 읽으면", "`first + count`가 버퍼에 든 정점 수를 넘어도 GL은 검사하지 않는다. 무엇을 읽을지 "
                                       "정해져 있지 않고 프로그램이 죽을 수도 있다"),
-              ("남는 정점", "`GL_TRIANGLES`에서 `count`가 3의 배수가 아니면 끝의 한두 개는 버려진다"),
-              ("선언된 곳", "`include/glad/glad.h:1667`. `GL_TRIANGLES`는 `:145`")],
+              ("남는 정점", "`GL_TRIANGLES`에서 `count`가 3의 배수가 아니면 끝의 한두 개는 버려진다")],
        lib="OpenGL"),
     p("드로우 콜은 프레임마다 부른다. back buffer는 프레임마다 지워지기 때문이다 (1-2강 5장). 객체를 만드는 "
       "호출은 한 번이면 된다. 프로그램과 VAO를 고르는 호출은 상태를 정하는 것이라 한 번만 해도 남지만 "
@@ -859,15 +853,13 @@ ch6 = chapter(6, "드로우 콜", [
         ["`GL_TRIANGLES`", "셋씩 끊어서 삼각형 하나", "삼각형 n / 3개"],
         ["`GL_TRIANGLE_STRIP`", "앞의 두 정점과 새 정점 하나로 삼각형 하나", "삼각형 n - 2개"],
     ], cell_cls=["lab", "", "c"], compact=True),
-    p("상수는 `include/glad/glad.h:141` 〜 `:147`에 있다. 이 강의는 `GL_TRIANGLES`만 쓴다. 나머지는 미션에서 "
+    p("이 강의는 `GL_TRIANGLES`만 쓴다. 나머지는 미션에서 "
       "한 번 눈으로 보고 넘어간다. 아래 둘은 그때 쓰는 상태 함수다. 둘 다 상태라서 되돌릴 때까지 남는다."),
-    table([42, 42, 16], ["함수", "하는 일", "선언된 곳"], [
+    table([46, 54], ["함수", "하는 일"], [
         ["`void glPolygonMode( GLenum face, GLenum mode )`",
-         "삼각형을 채울지(`GL_FILL`, 처음 값), 변만 그릴지(`GL_LINE`) 정한다. `face`에는 `GL_FRONT_AND_BACK`만 줄 수 있다",
-         "`glad.h:1534`"],
-        ["`void glPointSize( GLfloat size )`", "`GL_POINTS`로 그리는 점의 지름(픽셀). 처음 값은 1이라 잘 보이지 않는다",
-         "`glad.h:1531`"],
-    ], cell_cls=["lab", "", "c"], compact=True),
+         "삼각형을 채울지(`GL_FILL`, 처음 값), 변만 그릴지(`GL_LINE`) 정한다. `face`에는 `GL_FRONT_AND_BACK`만 줄 수 있다"],
+        ["`void glPointSize( GLfloat size )`", "`GL_POINTS`로 그리는 점의 지름(픽셀). 처음 값은 1이라 잘 보이지 않는다"],
+    ], cell_cls=["lab", ""], compact=True),
 
     h3("6.3", "창 크기와 뷰포트"),
     p("1-2강 6장에서 창 크기가 바뀌면 `cbFramebufferSize`가 불리게 하고 그 안에서 `glViewport`를 부르게 했다. "
@@ -1000,8 +992,8 @@ def steps_two_pages(items: list, on_first: int) -> Raw:
 
 ch8 = chapter(8, "구현 미션", [
     steps_two_pages([
-        ("작성한 코드를 읽고, 결정을 적는다",
-         "할 일은 둘이다. (가) 1.3절 표의 다섯 줄마다 작성한 코드에서 “볼 자리”를 찾아 실제 파일과 줄을 적는다. "
+        ("시작 코드를 읽고, 결정을 적는다",
+         "할 일은 둘이다. (가) 1.3절 표의 다섯 줄마다 시작 코드에서 “볼 자리”를 찾아 파일과 함수를 적는다. "
          "(나) 7.2절의 일곱 가지를 하나씩 고르고 이유를 한 줄씩 적는다. **통과:** 실행하면 시작할 때의 로그에 디버그 "
          "컨텍스트가 “맞다”로 찍히고, 일곱 결정이 글로 적혀 있다.",
          ["2-1강을 끝낸 뒤 콜백을 건드린 적이 있다면 `glDebugMessageInsert`로 한 줄을 넣어 살아 있는지 본다 (2-1강 6.5절)."]),
@@ -1216,8 +1208,8 @@ ch14 = chapter(14, "할 일 목록", [
     ], cell_cls=["lab", ""], compact=True)),
 
     h3("14.2", "미션별 할 일"),
-    todo("미션 1 — 작성한 코드를 읽고, 결정을 적는다", [
-        ["1", "1.3절 표의 다섯 줄마다 작성한 코드에서 그 자리를 찾아 파일과 줄 번호를 적는다", "빈 칸이 없다"],
+    todo("미션 1 — 시작 코드를 읽고, 결정을 적는다", [
+        ["1", "1.3절 표의 다섯 줄마다 시작 코드(15장)에서 그 자리를 찾아 파일과 함수를 적는다", "빈 칸이 없다"],
         ["2", "실행해서 디버그 콜백이 살아 있는지 본다", "시작할 때의 로그에 디버그 컨텍스트가 “맞다”로 찍힌다"],
         ["3", "7.2절의 일곱 가지를 하나씩 고르고 이유를 한 줄씩 적는다. 막히면 14.1절의 것을 쓴다", "일곱 줄이 적혀 있다"],
     ]),
@@ -1291,11 +1283,38 @@ ch14 = chapter(14, "할 일 목록", [
 ], lead="미션의 문장만으로 무엇을 하라는 것인지 분명하지 않을 때 보는 목록이다. 미션마다 할 일을 한 줄씩 풀고, 됐는지 "
         "보는 법을 옆에 적었다. 어떻게 하는지는 적지 않았다. 그것은 2 〜 6장과 미션의 힌트에 있다.", pb=True)
 
+L = "2-2"
+SHOT = image(CODE_DIR / "2-2" / "result.png", "완성 코드를 800 × 600 창으로 실행한 화면.", width="62%")
+
+ch15 = chapter(15, "시작 코드", [
+    listing(L, "start", "Client/main.cpp"),
+    p("엔진 쪽 파일은 이 강에서 고치지 않는다. `EngineCore.cpp`의 `GEngine::Init`은 2-1강 16.1절의 것이고, 나머지는 "
+      "1-7강 14장과 15.1절에 실려 있다."),
+], lead="2-1강까지 끝낸 상태다. 이 강에서 고치는 파일은 `Client/main.cpp` 하나이고, 아래가 그 전체다.", pb=True)
+
+ch16 = chapter(16, "완성 코드", [
+    box("warn", "먼저 해 보고 본다",
+        "8장의 미션을 직접 해 본 뒤에 견주어 보는 용도다. 14.1절의 기본 선택을 따른 한 가지 답이고, 다른 결정을 했다면 "
+        "모양이 다른 것이 맞다. 색이 깔린 줄이 시작 코드에 없던 줄이다."),
+    h3("16.1", "main"),
+    listing(L, "final", "Client/main.cpp", base="start"),
+    ul([
+        "**두 함수 모두 실패하면 0을 돌려준다.** 이유는 함수 안에서 로그로 남기고, 끝낼지는 `main`이 정한다. "
+        "`glDeleteShader`는 0을 말없이 넘기므로 한쪽만 성공했을 때도 같은 줄로 치운다.",
+        "**소스의 첫 줄이 `R\"(` 바로 뒤에서 시작한다.** 그래서 info log의 줄 번호가 소스의 줄 번호와 같다 (5.3절).",
+        "**배경색이 달라도 삼각형은 그대로다.** A, S, D를 눌러 지우기와 그리기가 따로임을 볼 수 있다.",
+    ]),
+    keep(h3("16.2", "실행한 모습"),
+    SHOT,
+    p("이 코드는 MinGW-w64의 GCC 13(C++20)으로 컴파일하고 Wine과 Mesa의 소프트웨어 드라이버 위에서 실행해 확인했다. "
+      "MSVC로 빌드해 보지는 않았다.")),
+], lead="미션 10까지 끝낸 상태다. 꼭짓점마다 색이 있고, 확인용 읽기와 실험 흔적은 지웠다.", pb=True)
+
 if __name__ == "__main__":
     info = build(
         {"title": f"ClaudGL Engine {ME['id']} {ME['title']} v{ME['ver']}",
          "footer": f"ClaudGL Engine · {ME['id']} {ME['title']} · v{ME['ver']}"},
-        COVER, [ch1, ch2, ch3, ch4, ch5, ch6, ch7, ch8, ch9, ch10, ch11, ch12, ch13, ch14], OUT_HTML,
+        COVER, [ch1, ch2, ch3, ch4, ch5, ch6, ch7, ch8, ch9, ch10, ch11, ch12, ch13, ch14, ch15, ch16], OUT_HTML,
     )
     pages = render(OUT_HTML, OUT_PDF)
     print(f"pdf: {OUT_PDF} ({pages} pages)")

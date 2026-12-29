@@ -21,6 +21,13 @@ task list with a way to check each task, plus a default choice for the one
 decision of 7.2 for when the reader is stuck. Chapters 1 to 13 keep their
 numbers; the mission steps keep their numbers and meaning.
 
+Version 7 (2026-12-29): self-contained. No pointer to the real repository is
+left (header line numbers, the first-pass tag, the Legacy handout). New
+chapters 15 "시작 코드" (the final code of lesson 1-1) and 16 "완성 코드".
+Chapters 1 to 14 and the eight missions keep their numbers. The code lives in
+src/code/1-2/{start,final}; it was compiled with MinGW-w64 GCC 13 and run
+under Wine, not built with MSVC.
+
 Run:  python -I src/lesson_1_2.py      (from Docs/Handouts, with the handout venv)
 """
 from __future__ import annotations
@@ -40,8 +47,6 @@ ME = lesson("1-2")
 OUT_PDF = ROOT / handout_name(ME["id"])
 OUT_HTML = ROOT / "_build" / "lesson_1_2.html"
 
-# Library headers and framework.h were read on this day.
-READ_DATE = "2026-11-16"
 
 COVER = cover(
     f"CLAUDGL ENGINE · PART {ME['part']} · {ME['id']} · v{ME['ver']}",
@@ -54,15 +59,16 @@ COVER = cover(
         ("선수 지식", "1-1강을 끝낸 코드. 함수 포인터와 람다가 무엇인지 들어 본 정도"),
         ("예상 시간", f"읽기 50분 + 구현 1시간 남짓 (계획서 기준 {ME['hours']}시간)"),
         ("건드릴 파일", "`Engine/Core/EngineCore.h`·`.cpp`, `Client/main.cpp`"),
-        ("시작 상태", f"1-1강(v3)의 완료 기준을 채운 코드. `main`에 임시 루프가 있다 (헤더는 {READ_DATE}에 읽음)"),
+        ("코드 기준", "자료 안의 코드만 쓴다. 15장의 시작 코드에서 출발해 16장의 완성 코드로 끝난다"),
     ],
     note=("읽는 법",
           "처음부터 직접 쓰는 자료다. 2 〜 6장이 이 강에서 쓸 개념과 함수이고, 7장의 모양을 확인한 뒤 8장의 미션을 "
           "순서대로 구현한다. 미션이 무엇을 하라는 것인지 분명하지 않으면 14장의 할 일 목록을 본다. 코드 블록은 "
-          "완성본이 아니다. 루프에 쓰는 네 함수는 1-1강 6장에서 이미 설명했다."),
+          "완성본이 아니다. 완성 코드는 맨 뒤 16장에 있으니 미션을 해 본 뒤에 본다. 루프에 쓰는 네 함수는 1-1강 6장에서 "
+          "이미 설명했다."),
     toc=["한 장으로 보기", "게임 루프", "시간 재기: Delta Time", "게임 코드를 부르는 길: 콜백",
          "한 프레임의 순서와 더블 버퍼링", "창 크기가 바뀔 때: 뷰포트", "설계", "구현 미션", "흔한 함정", "완료 기준",
-         "생각해 볼 질문", "해설", "용어집", "할 일 목록"],
+         "생각해 볼 질문", "해설", "용어집", "할 일 목록", "시작 코드", "완성 코드"],
 )
 
 
@@ -246,8 +252,7 @@ ch3 = chapter(3, "시간 재기: Delta Time", [
        fails="GLFW가 초기화되지 않았으면 `GLFW_NOT_INITIALIZED` 오류를 내고 0을 돌려준다",
        notes=[("무엇의 시각인가", "프로그램이 시작한 뒤의 경과 시간이다. 몇 시 몇 분인지를 알려 주는 벽시계 시각이 아니다"),
               ("얼마나 세밀한가", "시스템에 따라 다르다. 보통 마이크로초(100만분의 1초)에서 나노초 단위다"),
-              ("부르는 순서", "`glfwInit()` 뒤. 어느 스레드에서 불러도 된다"),
-              ("선언된 곳", "`include/GLFW/glfw3.h:5992`")],
+              ("부르는 순서", "`glfwInit()` 뒤. 어느 스레드에서 불러도 된다")],
        lib="GLFW 3.4"),
     fig_timeline(),
     p("**델타 타임(dt)**은 직전 한 프레임에 걸린 시간이다. 프레임의 맨 앞에서 시각을 한 번 읽고, 지난 프레임에 읽어 둔 "
@@ -329,7 +334,7 @@ ch4 = chapter(4, "게임 코드를 부르는 길: 콜백", [
               ("부르는 법", "`f( 0.016f )`. 담긴 것이 불린다"),
               ("비어 있을 때", "아무것도 담지 않은 것은 `if ( f )`에서 거짓이다. 빈 것을 부르면 `std::bad_function_call` 예외가 던져진다"),
               ("대가", "무엇이 담겼는지 타입에 드러나지 않고, 호출이 한 단계를 거쳐 간다"),
-              ("헤더", "`<functional>`. `Engine/framework.h:13`에서 이미 포함한다")],
+              ("헤더", "`<functional>`. `Engine/framework.h`가 이미 포함한다")],
        lib="C++ 표준"),
     box("ex", "예시: 담고, 부르고, 비었는지 본다", [
         code(r"""
@@ -391,8 +396,7 @@ ch5 = chapter(5, "한 프레임의 순서와 더블 버퍼링", [
        fails="현재 컨텍스트가 없으면 `GLFW_NO_CURRENT_CONTEXT` 오류가 난다",
        notes=[("부르는 순서", "`glfwMakeContextCurrent()` 뒤 (1-1강 5.1절)"),
               ("부르지 않으면", "플랫폼과 그래픽 드라이버의 기본값을 따른다. PC에 따라 60FPS로 묶일 수도, 수천 FPS로 돌 수도 있다"),
-              ("주의", "그래픽 드라이버의 설정이 프로그램의 요청을 덮어쓸 수 있다. 불렀다고 반드시 그대로 되지는 않는다"),
-              ("선언된 곳", "`include/GLFW/glfw3.h:6210`")],
+              ("주의", "그래픽 드라이버의 설정이 프로그램의 요청을 덮어쓸 수 있다. 불렀다고 반드시 그대로 되지는 않는다")],
        lib="GLFW 3.4"),
     p("수직 동기를 켜면 `glfwSwapBuffers`가 다음 화면 갱신까지 기다렸다가 돌아온다. 60Hz 모니터라면 한 바퀴가 "
       "약 0.0167초보다 짧아질 수 없고, dt도 그 근처에서 고른 값이 된다. 끄면 그릴 수 있는 만큼 빨리 돈다. "
@@ -418,8 +422,7 @@ ch6 = chapter(6, "창 크기가 바뀔 때: 뷰포트", [
        fails="GLFW가 초기화되지 않았으면 `GLFW_NOT_INITIALIZED` 오류를 내고 `nullptr`을 돌려준다",
        notes=[("콜백이 받는 것", "`window`는 크기가 바뀐 창, `width`와 `height`는 새 크기다. 단위는 픽셀이다"),
               ("불리는 때", "GLFW가 이벤트를 처리하는 동안"),
-              ("부르는 순서", "창을 만든 뒤, main 스레드에서. 창 하나에 하나만 등록되고, 다시 등록하면 앞의 것이 밀려난다"),
-              ("선언된 곳", "`include/GLFW/glfw3.h:1759`, `:4465`")],
+              ("부르는 순서", "창을 만든 뒤, main 스레드에서. 창 하나에 하나만 등록되고, 다시 등록하면 앞의 것이 밀려난다")],
        lib="GLFW 3.4"),
     p("이름이 “창 크기”가 아니라 “프레임버퍼 크기”인 데는 이유가 있다. `glfwCreateWindow`에 준 너비와 높이는 화면 "
       "좌표 단위이고(1-1강 4장), 그림이 그려지는 버퍼는 픽셀 단위다. 화면 배율이 100%가 아닌 모니터에서는 두 숫자가 "
@@ -550,7 +553,7 @@ ch8 = chapter(8, "구현 미션", [
          "1-4강이다 (7.3절). **통과:** 숫자 셋이 적혀 있고, 셋 다 보통 프레임의 dt보다 훨씬 크다."),
         ("확인하고 커밋한다",
          "미션 3과 6에서 넣은 임시 콘솔 출력을 지우고, 10장의 일곱 줄을 하나씩 확인한 뒤 커밋 하나로 묶는다. 그 뒤에 "
-         "4월의 코드와 비교하고, v2 자료를 해설로 읽는다 (10.1절). **통과:** 10장의 일곱 줄이 모두 맞고 커밋이 하나다."),
+         "16장의 완성 코드와 비교한다 (10.1절). **통과:** 10장의 일곱 줄이 모두 맞고 커밋이 하나다."),
     ]),
 ], lead="한 단계가 끝날 때마다 빌드해서 눈으로 확인한다. 단계마다 “통과”에 적힌 것이 보이면 다음으로 간다. 힌트는 "
         "막혔을 때 위에서부터 하나씩만 본다. 무엇을 하라는 것인지 그래도 분명하지 않으면 맨 뒤 14장에 단계별로 "
@@ -567,7 +570,7 @@ ch9 = chapter(9, "흔한 함정", [
         ["화면이 깜빡이거나 검게 나온다", "지우기, Update, 내보내기의 순서가 바뀌었다", "5장의 표"],
         ["`cbFramebufferSize`가 불리지 않는다", "`Init`보다 먼저 등록했다. 그때는 창이 아직 없다", "등록하는 줄과 `Init`의 순서"],
         ["콜백을 넘기는 줄에서 변환할 수 없다는 컴파일 오류", "콜백의 인자 모양이 정해진 것과 다르다",
-         "`cbUpdate`는 `void( float )`, 크기 콜백은 `include/GLFW/glfw3.h:1759`"],
+         "`cbUpdate`는 `void( float )`, 크기 콜백은 6장의 `GLFWframebuffersizefun`"],
         ["`LNK2019`가 `cbUpdate`를 가리킨다", "선언만 하고 정의를 쓰지 않았다", "`main.cpp` 아래쪽"],
     ], compact=True),
 ], lead="증상에서 거꾸로 찾는 표다.")
@@ -590,13 +593,10 @@ ch10 = chapter(10, "완료 기준", [
         '<span class="dim">dt</span> 3.0412    <span class="dim">after holding the title bar for 3 seconds</span>'
     ), title="미션 도중의 임시 출력 (형식과 숫자는 예시)"),
 
-    h3("10.1", "끝낸 뒤에: 4월의 코드와 비교한다"),
-    code(r"""
-git diff first-pass-2026-04 -- Engine/Core/EngineCore.cpp Engine/Core/EngineCore.h Client/main.cpp
-""", lang="text", title="run in the repository root", tag="usage"),
-    p("태그 `first-pass-2026-04`에는 4월에 쓴 1차 코드가 그대로 있다. 기준을 다 채운 뒤에 위 명령으로 지금 코드와 나란히 "
-      "본다. 1차 코드에는 1-3강의 내용(입력)도 들어 있으니 `Run`, `Update`, 두 콜백만 비교한다. 다른 곳이 왜 다른지 "
-      "설명할 수 있으면 된다. 1차 코드를 줄 단위로 해설한 자료가 `Legacy/ClaudGL_1-2_GameLoop_v2.pdf`다."),
+    h3("10.1", "끝낸 뒤에: 완성 코드와 비교한다"),
+    p("기준을 다 채운 뒤에 16장의 완성 코드를 편다. 작성한 코드를 옆에 두고 `Run`, `Update`, 두 콜백을 한 줄씩 견준다. "
+      "프레임 안의 순서가 같은지부터 보고, 다른 곳마다 왜 다른지 설명해 본다. 밝기를 계산하는 식과 7.2절의 결정은 "
+      "달라도 된다."),
 ], lead="전부 눈이나 검색으로 확인할 수 있는 조건이다.")
 
 ch11 = chapter(11, "생각해 볼 질문", [
@@ -715,17 +715,50 @@ ch14 = chapter(14, "할 일 목록", [
         ["1", "미션 3과 6에서 넣은 임시 콘솔 출력을 지운다", "실행해도 dt와 크기가 찍히지 않는다"],
         ["2", "10장의 일곱 줄을 하나씩 확인한다", "일곱 줄이 모두 맞다"],
         ["3", "이 강에서 고친 것을 커밋 하나로 묶는다", "커밋이 하나다"],
-        ["4", "커밋한 뒤에 10.1절의 명령으로 4월의 코드와 비교하고, v2 자료를 해설로 읽는다",
+        ["4", "커밋한 뒤에 16장의 완성 코드와 비교한다 (10.1절)",
          "`Run`, `Update`, 두 콜백에서 다른 곳이 왜 다른지 설명할 수 있다"],
     ]),
 ], lead="미션의 문장만으로 무엇을 하라는 것인지 분명하지 않을 때 보는 목록이다. 미션마다 할 일을 한 줄씩 풀고, 됐는지 "
         "보는 법을 옆에 적었다. 어떻게 하는지는 적지 않았다. 그것은 2 〜 6장과 미션의 힌트에 있다.", pb=True)
 
+L = "1-2"
+ch15 = chapter(15, "시작 코드", [
+    p("1-1강의 완성 코드(1-1강 17장)와 같다. 이 강에서 고치는 세 파일만 다시 싣는다. `framework.h`, 두 `pch.h`, "
+      "`InputKeys.h`와 프로젝트 설정은 1-1강 16장 그대로이고 이 강에서 바뀌지 않는다."),
+    listing(L, "start", "Engine/Core/EngineCore.h"),
+    listing(L, "start", "Engine/Core/EngineCore.cpp"),
+    listing(L, "start", "Client/main.cpp"),
+], lead="이 강의 미션이 출발하는 상태다. `main` 안의 임시 루프가 미션 1에서 엔진으로 옮겨 갈 코드다.", pb=True)
+
+ch16 = chapter(16, "완성 코드", [
+    box("warn", "먼저 해 보고 본다",
+        "8장의 미션을 직접 해 본 뒤에 견주어 보는 용도다. 7.2절의 선언과 14.1절의 기본 선택을 따른 한 가지 답이고, "
+        "다른 결정을 했다면 모양이 다른 것이 맞다."),
+    p("세 파일 모두 색이 깔린 줄이 시작 코드에 없던 줄이다."),
+    listing(L, "final", "Engine/Core/EngineCore.h", base="start"),
+    listing(L, "final", "Engine/Core/EngineCore.cpp", base="start"),
+    ul([
+        "**`Run`의 한 바퀴는 5장 표의 순서다.** 시각을 읽어 dt를 구하고, 이벤트를 처리하고, 지우고, `Update`를 부르고, "
+        "내보낸다.",
+        "**시각은 한 프레임에 한 번만 읽는다.** 읽은 값 `now`로 dt를 구한 다음 같은 값을 `_last_frame_time`에 넣는다 (3장).",
+        "**첫 프레임의 dt는 크다.** `_last_frame_time`이 0에서 시작해 초기화에 걸린 시간이 그대로 들어간다. 고치는 일은 "
+        "1-4강이다 (7.3절).",
+        "**콜백이 없으면 한 줄 알리고 돈다.** 14.1절의 기본 선택 (나)다. 알리는 수단은 1-5강에서 Logger로 바꾼다.",
+    ]),
+    listing(L, "final", "Client/main.cpp", base="start"),
+    ul([
+        "**`cbUpdate`의 `time`은 `static` 지역 변수다.** 함수가 끝나도 사라지지 않고, 받은 dt를 더해 흐른 시간을 든다.",
+        "**주기가 2초인 이유.** `sin`은 2π마다 되풀이되므로 `sin( π × t )`는 2초마다 되풀이된다. 프레임 수와는 상관이 없다.",
+    ]),
+    p("시작 코드와 완성 코드는 MinGW-w64의 GCC 13(C++20)으로 경고 없이 컴파일하고 Wine에서 실행해 확인했다. "
+      "배경색이 시간에 따라 변하고, 닫기 버튼을 누르면 종료 코드 0으로 끝난다. MSVC로 빌드해 보지는 않았다."),
+], lead="미션 8까지 끝낸 상태다. 미션 3과 6의 임시 콘솔 출력은 지웠다.", pb=True)
+
 if __name__ == "__main__":
     info = build(
         {"title": f"ClaudGL Engine {ME['id']} {ME['title']} v{ME['ver']}",
          "footer": f"ClaudGL Engine · {ME['id']} {ME['title']} · v{ME['ver']}"},
-        COVER, [ch1, ch2, ch3, ch4, ch5, ch6, ch7, ch8, ch9, ch10, ch11, ch12, ch13, ch14], OUT_HTML,
+        COVER, [ch1, ch2, ch3, ch4, ch5, ch6, ch7, ch8, ch9, ch10, ch11, ch12, ch13, ch14, ch15, ch16], OUT_HTML,
     )
     pages = render(OUT_HTML, OUT_PDF)
     print(f"pdf: {OUT_PDF} ({pages} pages)")

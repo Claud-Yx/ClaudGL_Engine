@@ -1,13 +1,13 @@
 """Lesson 2-1 -- OpenGL as a state machine (first lesson of Part 2, mission-style handout).
 
-The engine code this lesson builds on is written by the reader in lessons 1-1
-to 1-6, so the handout points at it by function name, never by line number, and
-uses the canonical names of the earlier handouts (GEngine::Init, cbUpdate,
-GLogger, LOG_INFO, ASSERT). File:line is given only for library headers under
-include/ (glad.h, glad.c, glfw3.h), read on READ_DATE.
+Self-contained: the lesson starts from the code printed in chapter 15 (the
+finished code of lesson 1-7 without its test function) and ends at the code
+printed in chapter 16. It never refers to the state of the real engine folder,
+and it names library headers without line numbers. Both states live in
+src/code/2-1/{start,final} and are printed with listing().
 
 Part 2 writes gl* calls directly and wraps nothing, so this handout shows no
-helper classes. Lesson 1-7 (files and paths) is not needed here.
+helper classes.
 
 Version 2 (2026-11-19): same change as lesson 1-4 v4. Each mission step of
 chapter 8 now states what must be done as plain statements and ends with a
@@ -19,6 +19,16 @@ The task list says what, never how, and does not point at wrapper classes.
 
 Version 3 (2026-12-29): wording only. No phrase speaks to one reader or tells
 one person's story; missions, numbers and code are unchanged.
+
+Version 4 (2026-12-29): self-contained. File:line references are gone, the
+lesson now follows 1-7, and new chapters 15 "시작 코드" and 16 "완성 코드" were
+added. Chapters 1 to 14 and the eight missions keep their numbers. The code was
+compiled with MinGW-w64 GCC 13 and run under Wine with Mesa llvmpipe.
+
+Version 5 (2026-12-29): only the printed code changed, to match the start and
+final code now given in lessons 1-1 to 1-6: EngineCore.h forward-declares
+MInputManager, the key queries are const, Run() reads the clock once before the
+loop, and Init() logs one Info line when it succeeds.
 
 Run:  python -I src/lesson_2_1.py      (from Docs/Handouts, with the handout venv)
 """
@@ -39,9 +49,6 @@ ME = lesson("2-1")
 OUT_PDF = ROOT / handout_name(ME["id"])
 OUT_HTML = ROOT / "_build" / "lesson_2_1.html"
 
-# Library headers (include/glad, include/GLFW) and project files were read on this day.
-READ_DATE = "2026-11-18"
-
 CHECK_HEADER = ["확인할 것", "볼 자리", "왜 보는가"]
 
 COVER = cover(
@@ -52,18 +59,18 @@ COVER = cover(
     [
         ("목표 결과물", "GL이 내는 오류와 경고가 시각과 레벨이 붙은 로그로 콘솔과 파일에 찍힌다. 시작할 때 드라이버 정보가 남는다"),
         ("핵심 개념", "컨텍스트와 상태 · 객체와 이름 · 바인드 · 오류 깃발 · 디버그 컨텍스트 · 디버그 콜백"),
-        ("선수 지식", "1-1 〜 1-6강을 끝낸 상태의 코드. 특히 1-3강 4장(C 콜백)과 1-5강(Logger). 1-7강은 필요 없다"),
+        ("선수 지식", "1-1 〜 1-7강. 특히 1-3강 4장(C 콜백)과 1-5강(Logger). 출발하는 코드는 15장에 있다"),
         ("예상 시간", f"읽기 1시간 + 구현 2시간 (계획서 기준 {ME['hours']}시간)"),
         ("건드릴 파일", "`Client/main.cpp`, `Engine/Core/EngineCore.h`·`.cpp`. 콜백을 둘 파일은 7.2절에서 정한다"),
-        ("코드 기준", f"엔진 코드는 함수 이름으로 가리킨다. `include/`의 헤더 줄 번호는 {READ_DATE}의 파일 기준이다"),
+        ("코드 기준", "자료 안의 코드만 쓴다. 15장의 시작 코드에서 출발해 16장의 완성 코드로 끝난다"),
     ],
     note=("읽는 법",
           "2 〜 4장은 OpenGL이 일하는 방식이고 5 〜 6장은 틀린 호출을 알아내는 도구다. 7장에서 결정할 것을 적은 뒤 8장의 "
           "미션을 순서대로 한다. 미션이 무엇을 하라는 것인지 분명하지 않으면 14장의 할 일 목록을 본다. 이 강부터 "
-          "Part 2가 끝날 때까지 `gl*` 호출은 감싸지 않고 직접 쓴다. 코드 블록은 완성본이 아니다."),
+          "Part 2가 끝날 때까지 `gl*` 호출은 감싸지 않고 직접 쓴다. 완성 코드는 맨 뒤 16장에 있으니 미션을 해 본 뒤에 본다."),
     toc=["왜 필요한가", "컨텍스트: 상태와 객체가 사는 곳", "상태 기계", "객체, 이름, 바인드",
          "오류를 묻는 옛 방법: glGetError", "디버그 출력", "설계", "구현 미션", "흔한 함정", "완료 기준",
-         "생각해 볼 질문", "해설", "용어집", "할 일 목록"],
+         "생각해 볼 질문", "해설", "용어집", "할 일 목록", "시작 코드", "완성 코드"],
 )
 
 # --------------------------------------------------------------------------
@@ -235,16 +242,16 @@ ch1 = chapter(1, "왜 필요한가", [
     p("앞의 것을 듣는 통로를 여는 일이 이 강의 결과물이다. 뒤의 것은 어떤 도구도 잡아 주지 않아서, OpenGL이 일하는 "
       "방식을 머릿속에 그릴 수 있어야 찾는다(2 〜 4장). 그래서 이 강이 삼각형보다 먼저 온다."),
 
-    keep(h3("1.3", "작성한 코드에서 확인할 것"),
-    p("미션의 첫 단계에서 작성한 코드에서 아래 자리를 찾아 적어 둔다. 함수 이름은 앞 강 자료의 이름이다."),
+    keep(h3("1.3", "시작 코드에서 확인할 것"),
+    p("미션의 첫 단계에서 아래 자리를 시작 코드에서 찾아 둔다. `main.cpp`와 `GEngine::Init`은 15장에, 나머지는 1-7강 14장에 실려 있다."),
     table([32, 30, 38], CHECK_HEADER, [
-        ["`gl`로 시작하는 호출이 지금 어디에 몇 개 있는가", "두 폴더에서 `gl[A-Z]`로 검색",
+        ["`gl`로 시작하는 호출이 지금 어디에 몇 개 있는가", "`main.cpp`와 `EngineCore.cpp`에서 `gl[A-Z]`로 검색",
          "이 강의 출발점이다. Part 2 내내 이 목록이 길어진다 (7.4절)"],
         ["힌트를 적는 줄들, 그리고 GLAD가 끝난 바로 다음 줄", "`GEngine::Init`의 `glfwWindowHint` 호출과 `gladLoadGLLoader` 확인",
          "앞의 것은 디버그 컨텍스트를 요청할 수 있는 하나뿐인 자리이고, 뒤의 것은 `gl*`을 부를 수 있는 첫 자리다 (6장)"],
         ["한 번 할 일과 프레임마다 할 일을 적는 자리", "`main`에서 `Init`과 `Run()` 사이, 그리고 `cbUpdate`",
          "Part 2의 `gl*` 코드는 이 두 자리에 쓴다"],
-        ["Logger의 최소 레벨과 flush 시점", "1-5강 2.2절, 6.2절의 셋째 결정",
+        ["Logger의 최소 레벨과 flush 시점", "`Logger.h`의 `_min_level`, `GLogger::Log`의 마지막 줄",
          "GL의 알림을 낮은 레벨로 보내면 최소 레벨에 걸려 보이지 않을 수 있다"],
     ], cell_cls=["lab", "", ""], compact=True)),
 ], lead="지금까지 부른 `gl*` 함수는 셋뿐이고 셋 다 틀리기 어려웠다. 2-2강부터는 호출 수십 개가 순서대로 맞아야 "
@@ -275,15 +282,14 @@ ch2 = chapter(2, "컨텍스트: 상태와 객체가 사는 곳", [
        "지금 컨텍스트를 구현한 드라이버가 자신을 소개하는 문자열을 돌려준다.",
        params=[("`name`", "무엇을 물을지 고르는 상수. `GL_VENDOR`(만든 회사), `GL_RENDERER`(그래픽 장치), "
                          "`GL_VERSION`(OpenGL 버전), `GL_SHADING_LANGUAGE_VERSION`(셰이더 언어 버전)")],
-       returns="0으로 끝나는 문자열의 주소. 타입이 `const GLubyte*`, 곧 `const unsigned char*`라서"
-               "(`include/glad/glad.h:95`) `const char*`를 받는 곳에 넘기려면 형 변환이 필요하다. 문자열은 GL의 것이라 "
+       returns="0으로 끝나는 문자열의 주소. 타입이 `const GLubyte*`, 곧 `const unsigned char*`라서 "
+               "`const char*`를 받는 곳에 넘기려면 형 변환이 필요하다. 문자열은 GL의 것이라 "
                "해제하지 않는다",
        fails="`name`이 위 넷이 아니면 `GL_INVALID_ENUM` 오류를 내고 널 포인터를 돌려준다. 코어 프로필에서는 "
-             "`GL_EXTENSIONS`도 그렇다. 확장 목록은 `glGetStringi`로 하나씩 읽는다 (`include/glad/glad.h:2325`)",
+             "`GL_EXTENSIONS`도 그렇다. 확장 목록은 `glGetStringi`로 하나씩 읽는다",
        notes=[("부르는 순서", "`gladLoadGLLoader()`가 성공한 뒤 (1-1강 5.2절)"),
               ("`GL_VERSION`의 모양", "`4.6.0`처럼 숫자로 시작하고, 그 뒤에 제조사가 덧붙인 글이 온다. 덧붙인 부분의 "
-                                    "형식은 제조사마다 다르다"),
-              ("선언된 곳", "`include/glad/glad.h:1636`. 상수 넷은 `:291` 〜 `:293`, `:558`")],
+                                    "형식은 제조사마다 다르다")],
        lib="OpenGL"),
     box("ex", "예시: 네 줄이 찍힌 모습", [
         console(
@@ -298,7 +304,8 @@ ch2 = chapter(2, "컨텍스트: 상태와 객체가 사는 곳", [
     ]),
     box("point", "glad.h의 선언을 읽는 법",
         "`glad.h`에는 함수 선언 대신 함수 포인터 타입, 그 타입의 변수, `#define`의 세 줄이 있다 (1-1강 3.1절). "
-        "이 자료의 카드는 그 타입을 보통의 함수 선언 꼴로 옮겨 적고, “선언된 곳”에는 타입이 정의된 줄을 적는다."),
+        "이 자료의 카드는 그 타입을 보통의 함수 선언 꼴로 옮겨 적은 것이다. 헤더에서 직접 찾아보려면 "
+        "`PFNGLGETSTRINGPROC`처럼 함수 이름을 대문자로 바꾼 타입 이름으로 검색한다."),
     box("cs", None,
         "현재 컨텍스트는 스레드마다 하나씩 따로 있는 숨은 전역 변수다. 운영체제가 이런 변수를 위해 주는 장치가 스레드 "
         "지역 저장소(TLS)이고, C++에서는 `thread_local`로 쓴다. 전공서의 스레드와 재진입성 항목에 닿는다."),
@@ -343,8 +350,7 @@ ch3 = chapter(3, "상태 기계", [
        returns="`glIsEnabled`는 켜져 있으면 `GL_TRUE`(1), 꺼져 있으면 `GL_FALSE`(0). 나머지 둘은 돌려주는 값이 없다",
        fails="`cap`이 스위치의 이름이 아니면 `GL_INVALID_ENUM` 오류가 난다",
        notes=[("남는 기간", "다시 바꿀 때까지. 프레임이 넘어가도, 다른 함수로 들어가도 그대로다. 이미 켜진 스위치를 "
-                          "다시 켜는 것은 오류가 아니고 아무 일도 없다"),
-              ("선언된 곳", "`include/glad/glad.h:1585`, `:1582`, `:1654`")],
+                          "다시 켜는 것은 오류가 아니고 아무 일도 없다")],
        lib="OpenGL"),
     keep(table([27, 16, 39, 18], ["스위치", "처음 값", "켜면", "처음 쓰는 곳"], [
         ["`GL_DEPTH_TEST`", "꺼짐", "가까운 것이 먼 것을 가린다", "2-6강"],
@@ -362,8 +368,7 @@ ch3 = chapter(3, "상태 기계", [
                ("`width`, `height`", "사각형의 너비와 높이. 음수이면 `GL_INVALID_VALUE` 오류가 난다")],
        notes=[("짝이 되는 스위치", "`GL_SCISSOR_TEST`. 꺼져 있으면 사각형을 정해 두어도 쓰이지 않는다. 처음 값은 창 전체다"),
               ("`glClear`와의 관계", "가위 테스트가 켜져 있으면 `glClear`도 사각형 안만 채운다. 뷰포트는 `glClear`에 "
-                                  "영향을 주지 않았다 (1-2강 6장)"),
-              ("선언된 곳", "`include/glad/glad.h:1537`")],
+                                  "영향을 주지 않았다 (1-2강 6장)")],
        lib="OpenGL"),
 
     h3("3.3", "상태는 남는다"),
@@ -401,8 +406,7 @@ void DrawWorld()
        notes=[("주의", "함수는 `data` 뒤에 자리가 몇 개 있는지 모른다. 값 넷을 적는 상태에 `GLint` 하나의 주소를 주어도 "
                        "컴파일되고, 실행하면 그 옆의 메모리를 덮어쓴다"),
               ("형제 함수", "`glGetFloatv`, `glGetBooleanv`. 실수인 배경색은 `glGetFloatv`에 `GL_COLOR_CLEAR_VALUE`를 "
-                            "주어 읽는다 (값 넷)"),
-              ("선언된 곳", "`include/glad/glad.h:1633`")],
+                            "주어 읽는다 (값 넷)")],
        lib="OpenGL"),
     keep(table([40, 14, 46], ["`pname`", "값의 개수", "뜻"], [
         ["`GL_MAJOR_VERSION`, `GL_MINOR_VERSION`", "1씩", "컨텍스트의 OpenGL 버전. 4.6이면 4와 6"],
@@ -426,7 +430,7 @@ void DrawWorld()
 ch4 = chapter(4, "객체, 이름, 바인드", [
     h3("4.1", "이름은 숫자다"),
     p("`glfwCreateWindow`는 창을 가리키는 포인터를 돌려주었다 (1-1강 4장). GL의 객체는 포인터가 아니라 `GLuint` "
-      "정수 하나로 가리킨다(`include/glad/glad.h:99`). OpenGL은 이 정수를 객체의 이름(name)이라고 부른다. "
+      "정수 하나로 가리킨다. OpenGL은 이 정수를 객체의 이름(name)이라고 부른다. "
       "이름은 컨텍스트 안에 있는 표의 번호이고, 0은 “객체 없음”을 뜻한다."),
     table([20, 36, 44], ["", "`GLFWwindow*`", "`GLuint` 이름"], [
         ["가리키는 방법", "메모리 주소", "컨텍스트 안의 표에서 찾는 번호"],
@@ -451,21 +455,18 @@ ch4 = chapter(4, "객체, 이름, 바인드", [
        "꽂을 때 생긴다.",
        params=[("`n`", "받을 이름의 개수. 음수이면 `GL_INVALID_VALUE` 오류가 난다"),
                ("`buffers`", "이름을 받을 곳. `GLuint` `n`개가 들어갈 자리가 있어야 한다. 0은 나오지 않는다")],
-       notes=[("선언된 곳", "`include/glad/glad.h:1818`")],
        lib="OpenGL"),
     fn("glBindBuffer", "void glBindBuffer(GLenum target, GLuint buffer);",
        "버퍼 하나를 바인딩 포인트 하나에 꽂는다. 그 뒤로 그 바인딩 포인트를 받는 호출은 이 버퍼를 대상으로 삼는다.",
        params=[("`target`", "꽂을 바인딩 포인트. `GL_ARRAY_BUFFER`(정점 데이터) 등. 2-2강부터 하나씩 나온다"),
                ("`buffer`", "꽂을 버퍼의 이름. 0을 주면 아무것도 꽂히지 않은 상태가 된다")],
        fails="`target`이 틀리면 `GL_INVALID_ENUM`, `buffer`가 받은 적 없는 이름이면 `GL_INVALID_OPERATION` (코어 프로필)",
-       notes=[("선언된 곳", "`include/glad/glad.h:1812`")],
        lib="OpenGL"),
-    keep(table([38, 46, 16], ["함수", "하는 일", "선언된 곳"], [
-        ["`GLboolean glIsBuffer( GLuint buffer )`", "그 숫자가 지금 버퍼 객체의 이름이면 `GL_TRUE`", "`glad.h:1821`"],
+    keep(table([44, 56], ["함수", "하는 일"], [
+        ["`GLboolean glIsBuffer( GLuint buffer )`", "그 숫자가 지금 버퍼 객체의 이름이면 `GL_TRUE`"],
         ["`void glDeleteBuffers( GLsizei n, const GLuint* buffers )`",
-         "버퍼 객체를 없앤다. 꽂혀 있던 바인딩 포인트는 0이 된다. 0이나 없는 이름은 말없이 넘어간다",
-         "`glad.h:1815`"],
-    ], cell_cls=["lab", "", "c"], compact=True)),
+         "버퍼 객체를 없앤다. 꽂혀 있던 바인딩 포인트는 0이 된다. 0이나 없는 이름은 말없이 넘어간다"],
+    ], cell_cls=["lab", ""], compact=True)),
     box("ex", "예시: 이름과 객체는 다르다", [
         table([44, 20, 36], ["`id`에 대해 차례로 부른 호출", "`glIsBuffer( id )`", "일어난 일"], [
             ["`glGenBuffers( 1, &id )`", "`GL_FALSE`", "이름만 잡아 두었다. 객체는 아직 없다"],
@@ -527,7 +528,7 @@ ch5 = chapter(5, "오류를 묻는 옛 방법: glGetError", [
         ["`GL_INVALID_FRAMEBUFFER_OPERATION`", "`0x0506`", "완성되지 않은 프레임버퍼를 썼다", "5-1강"],
         ["`GL_OUT_OF_MEMORY`", "`0x0505`", "메모리가 모자라 실행하지 못했다", "아주 큰 버퍼나 텍스처"],
     ], cell_cls=["lab", "c", "", ""], compact=True)),
-    p("상수는 `include/glad/glad.h:177` 〜 `:181`과 `:685`에 있다. “무시한다”에는 예외가 하나 있다. "
+    p("“무시한다”에는 예외가 하나 있다. "
       "`GL_OUT_OF_MEMORY`가 난 뒤의 GL 상태는 정해져 있지 않다. 1-6강 2장의 구분으로 보면 `GL_INVALID_`로 시작하는 "
       "넷은 버그이고(코드가 규칙을 어겼다) `GL_OUT_OF_MEMORY`는 실패다(맞게 쓴 프로그램에서도 일어난다)."),
 
@@ -538,8 +539,7 @@ ch5 = chapter(5, "오류를 묻는 옛 방법: glGetError", [
        notes=[("깃발은 남는다", "오류가 나면 코드가 기록되고, 누가 읽어 갈 때까지 그대로 있다. 그 사이에 난 다른 오류는 "
                               "이미 선 깃발을 바꾸지 못한다"),
               ("되풀이해 읽는다", "구현에 따라 깃발이 여러 개일 수 있다. 그때는 부를 때마다 하나씩 나온다. 전부 비우려면 "
-                                "`GL_NO_ERROR`가 나올 때까지 부른다"),
-              ("선언된 곳", "`include/glad/glad.h:1627`")],
+                                "`GL_NO_ERROR`가 나올 때까지 부른다")],
        lib="OpenGL"),
     FIG_ERRFLAG.render("깃발은 처음 난 오류를 쥔 채 읽힐 때까지 남는다. 여섯째 칸에서 받은 `GL_INVALID_ENUM`만으로는 "
                        "앞의 다섯 호출 가운데 어느 것이 틀렸는지 알 수 없고, 호출 4가 틀렸다는 사실은 사라졌다."),
@@ -572,12 +572,8 @@ ch6 = chapter(6, "디버그 출력", [
       "정해지고 나중에 바꿀 수 없다. 그래서 요청은 창을 만들기 전에 힌트로 한다."),
     code(r"""
 #define GLFW_CONTEXT_DEBUG          0x00022007
-/*! @brief Legacy name for compatibility.
- *
- *  This is an alias for compatibility with earlier versions.
- */
-#define GLFW_OPENGL_DEBUG_CONTEXT   GLFW_CONTEXT_DEBUG
-""", title="include/GLFW/glfw3.h", tag="now", start=1067, hl=[1067, 1072]),
+#define GLFW_OPENGL_DEBUG_CONTEXT   GLFW_CONTEXT_DEBUG      // the old name of the same hint
+""", title="GLFW/glfw3.h (the two names)", tag="syntax"),
     p("힌트 `GLFW_CONTEXT_DEBUG`의 기본값은 `GLFW_FALSE`이고, `GLFW_TRUE`를 주면 디버그 컨텍스트를 요청한다. "
       "`GLFW_OPENGL_DEBUG_CONTEXT`는 같은 값의 옛 이름이며 인터넷의 예제는 대부분 옛 이름을 쓴다. 적는 함수는 "
       "1-1강 4장의 `glfwWindowHint`이고 그 카드의 “부르는 순서”가 그대로 적용된다. `glfwInit()` 뒤, "
@@ -595,12 +591,11 @@ glGetIntegerv( GL_CONTEXT_FLAGS, &flags );
 if ( flags & GL_CONTEXT_FLAG_FORWARD_COMPATIBLE_BIT ) { /* a forward-compatible context */ }
 """, tag="syntax"),
         p("읽은 값이 3이면 `0x1`과 `0x2`가 서 있는 것이고, 2이면 `0x2` 하나, 0이면 아무것도 없는 것이다. 값 하나에 "
-          "참·거짓 여러 개를 담았으므로 `&`로 비트 하나만 남겨서 본다. 상수는 `include/glad/glad.h:598`, `:1249`, "
-          "`:1498`에 있다."),
+          "참·거짓 여러 개를 담았으므로 `&`로 비트 하나만 남겨서 본다."),
     ]),
 
     h3("6.2", "스위치를 켜고 콜백을 등록한다"),
-    p("디버그 출력은 스위치 `GL_DEBUG_OUTPUT`으로 켜고 끈다(`include/glad/glad.h:1248`). 디버그 컨텍스트에서는 처음부터 "
+    p("디버그 출력은 스위치 `GL_DEBUG_OUTPUT`으로 켜고 끈다. 디버그 컨텍스트에서는 처음부터 "
       "켜져 있고 보통 컨텍스트에서는 꺼져 있다. 보통 컨텍스트에서도 켤 수는 있지만 드라이버가 메시지를 훨씬 적게 "
       "내거나 내지 않아도 된다. 처음 값에 기대지 않도록 켜는 줄을 직접 적는다. 받을 함수는 아래 함수로 등록한다."),
     fn("glDebugMessageCallback",
@@ -609,15 +604,14 @@ if ( flags & GL_CONTEXT_FLAG_FORWARD_COMPATIBLE_BIT ) { /* a forward-compatible 
        "컨텍스트마다 하나만 등록되고, 다시 등록하면 앞의 것이 밀려난다.",
        params=[("`callback`", "메시지를 받을 함수. 아래의 `GLDEBUGPROC` 모양이어야 한다. `nullptr`을 주면 등록을 지운다"),
                ("`userParam`", "콜백이 불릴 때 마지막 인자로 그대로 돌아오는 포인터. GL은 보관만 한다. 필요 없으면 `nullptr`")],
-       fails="OpenGL 4.3보다 낮은 컨텍스트에서는 이 함수의 포인터가 채워지지 않아(`include/glad/glad.c:1546`) 부르면 "
+       fails="OpenGL 4.3보다 낮은 컨텍스트에서는 이 함수의 포인터가 채워지지 않아 부르면 "
              "죽는다. 엔진이 4.6을 요청하므로 창이 만들어졌다면 이 함수는 있다",
-       notes=[("부르는 순서", "`gladLoadGLLoader()`가 성공한 뒤. 등록하기 전에 생긴 메시지는 콜백으로 오지 않는다"),
-              ("선언된 곳", "`include/glad/glad.h:3244`")],
+       notes=[("부르는 순서", "`gladLoadGLLoader()`가 성공한 뒤. 등록하기 전에 생긴 메시지는 콜백으로 오지 않는다")],
        lib="OpenGL 4.3"),
     code(r"""
 typedef void (APIENTRY *GLDEBUGPROC)( GLenum source, GLenum type, GLuint id, GLenum severity,
                                       GLsizei length, const GLchar *message, const void *userParam );
-""", title="the callback type: include/glad/glad.h:129 (one line in the header, wrapped here)", tag="syntax"),
+""", title="the callback type in glad.h", tag="syntax"),
     keep(table([30, 70], ["콜백이 받는 인자", "뜻"], [
         ["`source`, `type`, `severity`", "누가, 무슨 종류로, 얼마나 심각하게 냈는가 (6.3절의 표)"],
         ["`id`", "그 메시지의 번호. 드라이버가 정한다"],
@@ -628,7 +622,7 @@ typedef void (APIENTRY *GLDEBUGPROC)( GLenum source, GLenum type, GLuint id, GLe
 #if defined(_WIN32) && !defined(APIENTRY) && !defined(__CYGWIN__) && !defined(__SCITECH_SNAP__)
 #define APIENTRY __stdcall
 #endif
-""", title="include/glad/glad.h", tag="now", start=31, hl=[32]),
+""", title="glad.h", tag="syntax"),
     p("콜백 타입에 든 `APIENTRY`는 Windows에서 `__stdcall`이 된다. 호출 규약, 곧 인자를 어디에 싣고 스택을 누가 "
       "정리하는지에 대한 약속이다. 양쪽의 규약이 다르면 돌아올 때 스택이 어긋나므로 컴파일러는 함수 포인터의 타입에 "
       "규약을 넣어 둔다. 32비트(Win32 구성)에서는 이 낱말을 빼고 선언한 함수가 `GLDEBUGPROC`와 타입이 달라 등록하는 "
@@ -675,11 +669,11 @@ typedef void (APIENTRY *GLDEBUGPROC)( GLenum source, GLenum type, GLuint id, GLe
         ["`HIGH`", "GL 오류, 셰이더 컴파일 오류", "`MEDIUM`", "큰 성능 경고, 폐기 예정 기능"],
         ["`LOW`", "작은 성능 경고", "`NOTIFICATION`", "오류도 성능 문제도 아닌 알림"],
     ], cell_cls=["lab", "", "lab", ""], compact=True)),
-    p("상수는 `include/glad/glad.h:1216` 〜 `:1237`에 있다. 숫자를 이 이름들로 바꾸는 일은 콜백이 한다. 심각도를 "
+    p("숫자를 이 이름들로 바꾸는 일은 콜백이 한다. 심각도를 "
       "매기는 것은 드라이버이고 표준은 기준을 권할 뿐이라, 같은 일에 드라이버마다 다른 심각도가 붙을 수 있다."),
 
     h3("6.4", "동기와 비동기"),
-    p("스위치가 하나 더 있다. `GL_DEBUG_OUTPUT_SYNCHRONOUS`(`include/glad/glad.h:1212`)이고 꺼진 채로 시작한다. "
+    p("스위치가 하나 더 있다. `GL_DEBUG_OUTPUT_SYNCHRONOUS`이고 꺼진 채로 시작한다. "
       "켜면 드라이버는 메시지를 낳은 그 GL 호출이 돌아가기 전에, 그 호출을 부른 스레드에서 콜백을 부른다. 끄면 "
       "언제, 어느 스레드에서 부를지를 드라이버가 정한다."),
     FIG_SYNC.render("콜백에 중단점을 걸었을 때의 호출 스택이다. 가장 최근에 불린 함수를 맨 위에 그렸다 (1-6강 4.3절의 "
@@ -714,7 +708,6 @@ typedef void (APIENTRY *GLDEBUGPROC)( GLenum source, GLenum type, GLuint id, GLe
                ("`enabled`", "`GL_TRUE`면 켜고 `GL_FALSE`면 끈다. 꺼진 메시지는 만들어지지 않고 콜백도 불리지 않는다")],
        fails="번호로 고를 때(`count`가 0보다 클 때)는 `source`와 `type`을 정확히 주고 `severity`는 `GL_DONT_CARE`여야 "
              "한다. 어기면 `GL_INVALID_OPERATION`이다",
-       notes=[("선언된 곳", "`include/glad/glad.h:3238`. `GL_DONT_CARE`는 `:246`")],
        lib="OpenGL 4.3"),
     box("ex", "예시: 번호 하나만 끄기", [
         code(r"""
@@ -735,8 +728,7 @@ glDebugMessageControl( GL_DEBUG_SOURCE_API, GL_DEBUG_TYPE_OTHER, GL_DONT_CARE, 1
                ("`type`, `id`, `severity`", "6.3절의 종류와 심각도, 그리고 직접 정한 번호"),
                ("`length`, `buf`", "문장과 그 글자 수. `length`가 음수이면 `buf`를 0으로 끝나는 문자열로 읽는다")],
        notes=[("쓰임새", "콜백과 거르기가 맞게 이어졌는지를 드라이버에 기대지 않고 확인한다. 직접 정한 문장이 그대로 "
-                        "오기 때문이다. 예: 종류 `MARKER`, 번호 7, 문장 `\"level loading starts\"`"),
-              ("선언된 곳", "`include/glad/glad.h:3241`")],
+                        "오기 때문이다. 예: 종류 `MARKER`, 번호 7, 문장 `\"level loading starts\"`")],
        lib="OpenGL 4.3"),
 ], lead="OpenGL 4.3부터 드라이버는 오류와 경고를 문장으로 써서, 프로그램이 등록해 둔 함수에 건네준다. 묻지 않아도 "
         "오고, 어느 호출이 틀렸는지도 잡을 수 있다.")
@@ -784,7 +776,7 @@ Docs/
 
     keep(h3("7.3", "선언 스케치"),
     code(r"""
-// The shape is fixed by GLDEBUGPROC (include/glad/glad.h:129). The name is an example.
+// The shape is fixed by GLDEBUGPROC (6.2). The name is an example.
 // On which build configuration does this stop compiling if APIENTRY is left out? (6.2)
 void APIENTRY cbGLDebugMessage( GLenum source, GLenum type, GLuint id, GLenum severity,
                                 GLsizei length, const GLchar* message, const void* user_param );
@@ -841,8 +833,8 @@ def steps_two_pages(items: list, on_first: int) -> Raw:
 
 ch8 = chapter(8, "구현 미션", [
     steps_two_pages([
-        ("작성한 코드를 읽고, 드라이버 정보를 로그에 남긴다",
-         "할 일은 둘이다. (가) 1.3절 표의 네 줄마다 작성한 코드에서 “볼 자리”를 찾아 실제 파일과 줄을 적는다. "
+        ("시작 코드를 읽고, 드라이버 정보를 로그에 남긴다",
+         "할 일은 둘이다. (가) 1.3절 표의 네 줄마다 시작 코드에서 “볼 자리”를 찾아 파일과 함수를 적는다. "
          "(나) `Init`이 성공한 뒤에 회사, 장치, GL 버전, 셰이더 언어 버전을 읽어 Info 로그로 남긴다. "
          "**통과:** 실행하면 네 값이 Info 레벨로 콘솔과 로그 파일 양쪽에 찍힌다.",
          ["`glGetString`이 돌려주는 타입은 `std::format`이 문자열로 받는 타입이 아니다 (2.2절 카드의 “돌려주는 값”)."]),
@@ -1006,14 +998,14 @@ ch14 = chapter(14, "할 일 목록", [
         ["디버그 컨텍스트를 요청하는 방법", "`Init`이 Debug 구성에서 늘 요청한다. `Init`의 선언은 그대로 둔다"],
         ["콜백이 사는 곳과 등록하는 쪽", "Client의 `main.cpp`에 두고, `Init`이 성공한 뒤 Client가 등록한다"],
         ["메시지를 로그 레벨로 옮기는 기준", "심각도만 본다"],
-        ["무엇을 어디서 거르는가", "Logger의 최소 레벨로 거른다. 알림은 평소에 보이지 않는 레벨로 보낸다"],
+        ["무엇을 어디서 거르는가", "Logger의 최소 레벨을 Debug로 올려 거른다. 알림은 그보다 낮은 Trace로 보낸다"],
         ["동기 출력", "늘 켠다"],
         ["GL 오류에서 멈출 것인가", "로그만 남긴다"],
     ], cell_cls=["lab", ""], compact=True)),
 
     h3("14.2", "미션별 할 일"),
-    todo("미션 1 — 작성한 코드를 읽고, 드라이버 정보를 로그에 남긴다", [
-        ["1", "1.3절 표의 네 줄마다 작성한 코드에서 그 자리를 찾아 파일과 줄 번호를 적는다. 첫째 줄에는 `gl*` 호출의 "
+    todo("미션 1 — 시작 코드를 읽고, 드라이버 정보를 로그에 남긴다", [
+        ["1", "1.3절 표의 네 줄마다 시작 코드(15장)에서 그 자리를 찾아 파일과 함수를 적는다. 첫째 줄에는 `gl*` 호출의 "
               "개수를, 넷째 줄에는 지금의 최소 레벨과 flush 시점을 적는다", "빈 칸이 없다"],
         ["2", "`Init`이 성공한 뒤에 `glGetString`으로 회사, 장치, GL 버전, 셰이더 언어 버전을 읽는다",
          "중단점에서 보면 넷 다 널 포인터가 아니다"],
@@ -1083,11 +1075,60 @@ ch14 = chapter(14, "할 일 목록", [
 ], lead="미션의 문장만으로 무엇을 하라는 것인지 분명하지 않을 때 보는 목록이다. 미션마다 할 일을 한 줄씩 풀고, 됐는지 "
         "보는 법을 옆에 적었다. 어떻게 하는지는 적지 않았다. 그것은 2 〜 6장과 미션의 힌트에 있다.", pb=True)
 
+L = "2-1"
+CONSOLE_OUT = (
+    "[10:25:37.305] [Info ] [GL   ] Vendor: Mesa\n"
+    "[10:25:37.306] [Info ] [GL   ] Renderer: llvmpipe (LLVM 20.1.2, 256 bits)\n"
+    "[10:25:37.306] [Info ] [GL   ] Version: 4.6 (Core Profile) Mesa 25.2.8\n"
+    "[10:25:37.306] [Info ] [GL   ] GLSL: 4.60\n"
+    "[10:25:37.306] [Info ] [GL   ] Debug context: yes, synchronous output: on\n"
+    "[10:25:37.306] [Error] [GL   ] API / Error / High / #1: GL_INVALID_ENUM in glEnable(0x1234)"
+)
+INIT = ("GEngine::InitErrorCode GEngine::Init(", "}")
+
+ch15 = chapter(15, "시작 코드", [
+    h3("15.1", "파일 목록"),
+    table([44, 20, 36], ["파일", "실린 곳", "이 강에서"], [
+        ["`Client/main.cpp`", "15.2절", "대부분의 새 코드가 들어간다"],
+        ["`Engine/Core/EngineCore.cpp`", "15.3절, 1-7강 14.6절", "`GEngine::Init`에 힌트가 더해진다"],
+        ["`Engine/Core/FileSystem.h`·`.cpp`", "1-7강 15.1절", "바뀌지 않는다"],
+        ["그 밖의 엔진 파일", "1-7강 14장", "바뀌지 않는다"],
+    ], cell_cls=["lab", "", ""], compact=True),
+    h3("15.2", "main"),
+    p("1-7강의 완성 코드에서 시험용 함수 `HexText`, `ReportTestFiles`와 작업 디렉터리를 찍는 줄을 지운 것이다."),
+    listing(L, "start", "Client/main.cpp"),
+    h3("15.3", "GEngine의 Init"),
+    listing(L, "start", "Engine/Core/EngineCore.cpp", only=INIT),
+], lead="1-7강까지 끝낸 상태다. 이 강에서 고칠 두 파일을 싣고, 나머지는 실린 곳을 적는다.", pb=True)
+
+ch16 = chapter(16, "완성 코드", [
+    box("warn", "먼저 해 보고 본다",
+        "8장의 미션을 직접 해 본 뒤에 견주어 보는 용도다. 14.1절의 기본 선택을 따른 한 가지 답이고, 다른 결정을 했다면 "
+        "모양이 다른 것이 맞다. 색이 깔린 줄이 시작 코드에 없던 줄이다."),
+    h3("16.1", "GEngine의 Init"),
+    listing(L, "final", "Engine/Core/EngineCore.cpp", base="start", only=INIT),
+    p("`NDEBUG`는 1-6강의 `ASSERT`를 끄고 켜는 것과 같은 스위치다. Release에서는 보통 컨텍스트가 만들어지고 로그에 "
+      "`Debug context: no`가 찍힌다."),
+    h3("16.2", "main"),
+    listing(L, "final", "Client/main.cpp", base="start"),
+    ul([
+        "**`GLDebugLogLevel`의 인자가 하나다.** 셋째 결정에서 심각도만 보기로 했으므로 7.3절 스케치의 `type`을 뺐다.",
+        "**매크로 대신 `GLogger::Log`를 부른다.** 레벨이 실행 중에 정해지기 때문이다. 로그의 위치 칸에는 늘 이 콜백의 줄이 "
+        "찍힌다 (6.4절).",
+        "**알림을 보고 싶으면** `SetMinLevel`의 인자를 `ELogLevel::Trace`로 바꾼다.",
+    ]),
+    keep(h3("16.3", "실행한 모습"),
+    p("`EnableDebugOutput();` 다음 줄에 `glEnable( 0x1234 );`를 잠시 넣고 실행한 로그다. 드라이버 이름과 문장은 PC마다 다르다."),
+    console(CONSOLE_OUT, title="출력 (줄 끝의 파일 위치는 뺐다)"),
+    p("이 코드는 MinGW-w64의 GCC 13(C++20)으로 컴파일하고 Wine과 Mesa의 소프트웨어 드라이버 위에서 실행해 확인했다. "
+      "MSVC로 빌드해 보지는 않았다.")),
+], lead="미션 8까지 끝낸 상태다. 실험 코드와 `glGetError`는 지웠다.", pb=True)
+
 if __name__ == "__main__":
     info = build(
         {"title": f"ClaudGL Engine {ME['id']} {ME['title']} v{ME['ver']}",
          "footer": f"ClaudGL Engine · {ME['id']} {ME['title']} · v{ME['ver']}"},
-        COVER, [ch1, ch2, ch3, ch4, ch5, ch6, ch7, ch8, ch9, ch10, ch11, ch12, ch13, ch14], OUT_HTML,
+        COVER, [ch1, ch2, ch3, ch4, ch5, ch6, ch7, ch8, ch9, ch10, ch11, ch12, ch13, ch14, ch15, ch16], OUT_HTML,
     )
     pages = render(OUT_HTML, OUT_PDF)
     print(f"pdf: {OUT_PDF} ({pages} pages)")

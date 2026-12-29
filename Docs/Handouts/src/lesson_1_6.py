@@ -1,10 +1,8 @@
 """Lesson 1-6 -- Assert and the error-handling policy (v2, lecture style).
 
-Written for the code Claud has after lessons 1-4 and 1-5. That code is not in
-the repository yet (the project was restarted from a libraries-only baseline on
-2026-11-16), so engine code is referred to by function name only: no quotes
-from the first pass and no file:line for engine files. Line numbers of project
-settings (.vcxproj) and library declarations were read on READ_DATE.
+Self-contained: the lesson starts from the code printed in chapter 14 (the
+final code of lesson 1-5) and ends at the code printed in chapter 15. It never
+refers to the state of the real engine folder.
 
 Version 4 (2026-11-19): the reader found the missions vague and scattered.
 Each mission step now states what must be done as plain statements and ends
@@ -13,6 +11,13 @@ every mission out as a task list with a way to check each task, plus a default
 choice for each of the eight decisions of 6.2 for when the reader is stuck.
 Chapters 1 to 12 keep their numbers; the eight mission steps keep their
 numbers and meaning.
+
+Version 5 (2026-12-29): self-contained and impersonal. The "your code" tables
+point at the start code of chapter 14, project-file line numbers are gone, and
+two chapters are new: 14 "시작 코드" and 15 "완성 코드". Chapters 1 to 13 and
+the eight missions keep their numbers. The code lives in
+src/code/1-6/{start,final}; it was compiled with MinGW-w64 GCC 13 (debug and
+NDEBUG) and run under Wine, not built with MSVC.
 
 Run:  python -I src/lesson_1_6.py      (from Docs/Handouts, with the handout venv)
 """
@@ -33,8 +38,6 @@ ME = lesson("1-6")
 OUT_PDF = ROOT / handout_name(ME["id"])
 OUT_HTML = ROOT / "_build" / "lesson_1_6.html"
 
-# The day the project settings (.vcxproj) and the library headers were read.
-READ_DATE = "2026-11-16"
 # Toolchain of the PC the declarations were read on (the other PC may differ).
 MSVC_VER = "MSVC 14.38"
 SDK_VER = "Windows SDK 10.0.26100.0"
@@ -51,12 +54,13 @@ COVER = cover(
         ("예상 시간", f"읽기 1시간 + 구현 2시간 남짓 (계획서 기준 {ME['hours']}시간)"),
         ("건드릴 파일", "`Engine/Core/Assert.h`(새 파일), `Engine/Core/Logger.h`·`.cpp`, `Engine/Core/EngineCore.cpp`, "
                    "`Engine/Manager/InputManager.cpp`"),
-        ("코드 기준", "1-4·1-5강을 끝낸 네 코드. 엔진 코드는 줄 번호가 아니라 함수 이름으로 가리킨다 (1.3절)"),
+        ("코드 기준", "자료 안의 코드만 쓴다. 14장의 시작 코드에서 출발해 15장의 완성 코드로 끝난다 (1.3절)"),
     ],
     note=("읽는 법",
-          "2 〜 5장을 읽고 6장에서 결정을 적은 뒤 7장의 미션을 한다. 미션이 분명하지 않으면 13장의 할 일 목록을 본다."),
+          "2 〜 5장을 읽고 6장에서 결정을 적은 뒤 7장의 미션을 한다. 미션이 분명하지 않으면 13장의 할 일 목록을 본다. "
+          "완성 코드는 맨 뒤 15장에 있으니 미션을 해 본 뒤에 본다."),
     toc=["왜 필요한가", "버그와 실패는 다르다", "assert가 하는 일", "멈추는 방법", "실패를 알리는 방법", "설계",
-         "구현 미션", "흔한 함정", "완료 기준", "생각해 볼 질문", "해설", "용어집", "할 일 목록"],
+         "구현 미션", "흔한 함정", "완료 기준", "생각해 볼 질문", "해설", "용어집", "할 일 목록", "시작 코드", "완성 코드"],
 )
 
 # --------------------------------------------------------------------------
@@ -194,9 +198,8 @@ ch1 = chapter(1, "왜 필요한가", [
     p("1-3강에서 만든 입력 조회 함수에 `EKey`에 없는 숫자를 넘기면 무슨 일이 일어나는가. 함수가 할 수 있는 일은 둘 중 "
       "하나다. 범위를 검사해서 `false`를 돌려주거나, 검사 없이 배열을 읽는다. 앞쪽은 “안 눌렸다”와 구별되지 않는 값이고, "
       "뒤쪽은 배열 밖의 메모리를 읽는 정의되지 않은 동작이다. 어느 쪽이든 ==잘못 부른 쪽은 아무것도 모른 채 계속 간다==."),
-    p("이런 자리는 입력에만 있지 않다. 아래 세 자리를 네 코드에서 찾아 지금 어떻게 되어 있는지 확인한다. 함수 이름은 "
-      "앞 강 자료의 이름이다."),
-    table([30, 30, 40], ["네 코드에서 확인할 것", "볼 자리", "왜 문제인가"], [
+    p("이런 자리는 입력에만 있지 않다. 아래 세 자리를 14장의 시작 코드에서 찾아 지금 어떻게 되어 있는지 확인한다."),
+    table([30, 30, 40], ["시작 코드에서 확인할 것", "볼 자리", "왜 문제인가"], [
         ["잘못된 키를 받은 조회 함수는 무엇을 돌려주는가", "`MInputManager`의 `IsKeyPressed`, `IsKeyHeld`, `IsKeyReleased`",
          "`false`를 돌려준다면 잘못 부른 것과 “안 눌렸다”가 같은 값이다. 로그를 찍어도 프로그램은 계속 가고, "
          "누가 불렀는지는 남지 않는다"],
@@ -230,14 +233,12 @@ _counts[slot] += 1;               // writes to _counts[-1], and nothing visible 
     ], cell_cls=["", "c", "c"])),
 
     h3("1.3", "이 자료의 코드 기준"),
-    p(f"이 자료는 ==1-4강과 1-5강을 끝낸 뒤의 네 코드==를 기준으로 쓴다. 그 코드는 이 자료를 쓰는 날({READ_DATE})에는 "
-      "아직 저장소에 없다. 그래서 엔진 코드는 `파일:줄`이 아니라 함수 이름으로 가리키고, 인용하는 대신 "
-      "“네 코드에서 확인할 것” 표로 적는다 (1.1절, 6.4절). 파일 경로는 앞 강 자료의 배치를 따랐다. 네 배치가 "
-      "다르면 네 것이 맞다."),
-    p("`파일:줄`로 적은 것은 지금 저장소에 실제로 있는 파일뿐이다. 프로젝트 설정의 줄 번호(`Engine/Engine.vcxproj:145`, "
-      f"`:149`, `:159`, `:163`, `Client/Client.vcxproj:135`, `:154`)는 {READ_DATE}의 파일 기준이다. 설정을 고치면 줄이 "
-      "밀리므로, 쓰기 전에 값의 이름(`PreprocessorDefinitions`, `WarningLevel`)으로 다시 찾는다. 표준 라이브러리와 "
-      f"Windows의 선언은 이 자료를 만든 PC의 {MSVC_VER}과 {SDK_VER}에서 읽었고, 카드에는 줄 번호 대신 헤더 이름을 적었다."),
+    p("엔진 코드는 이 자료 안에 있는 것만 쓴다. ==14장의 시작 코드==는 1-5강의 완성 코드이고, 미션은 그 위에서 한다. "
+      "앞 강을 다른 이름이나 다른 결정으로 끝냈다면 그 코드로 이어 가도 되고, 시작 코드로 바꿔 놓고 해도 된다. "
+      "15장의 완성 코드는 13.1절의 기본 선택을 그대로 따른 결과다."),
+    p("프로젝트 설정은 줄 번호가 아니라 값의 이름(전처리기 정의, 경고 수준)으로 가리킨다. 시작 코드와 완성 코드는 "
+      "MinGW-w64의 GCC 13(C++20)으로 경고 없이 컴파일하고 Wine에서 실행해 확인했다. MSVC로 빌드해 보지는 않았다. "
+      f"표준 라이브러리와 Windows의 선언은 {MSVC_VER}과 {SDK_VER}의 헤더에서 읽었고, 카드에는 헤더 이름을 적었다."),
 ], lead="엔진은 잘못된 호출을 받아도 값 하나를 돌려주고 계속 간다. 그래서 버그가 원인에서 먼 곳에서 드러난다.")
 
 ch2 = chapter(2, "버그와 실패는 다르다", [
@@ -262,7 +263,7 @@ ch2 = chapter(2, "버그와 실패는 다르다", [
     keep(table([40, 16, 44], ["경우", "어느 쪽", "이유"], [
         ["셰이더 파일이 그 경로에 없다 (2-4강)", "실패", "파일은 프로그램 바깥에 있다. 배포한 폴더에서 빠질 수 있다"],
         ["키 콜백에 `GLFW_KEY_UNKNOWN`(-1)이 들어왔다", "둘 다 아니다",
-         "GLFW가 모르는 키를 알리는 정상 값이다 (`include/GLFW/glfw3.h:367`). 걸러 내는 코드가 있으면 된다"],
+         "GLFW가 모르는 키를 알리는 정상 값이다 (1-3강 3.1절). 걸러 내는 코드가 있으면 된다"],
         ["`switch`가 모든 `ELogLevel`을 다뤘는데 `default`에 닿았다", "버그",
          "있을 수 없는 값이다. 열거형에 값을 더하고 `switch`를 잊었거나 메모리가 깨졌다"],
         ["`EKey`에 없는 숫자를 `IsKeyPressed`에 넘겼다", "==직접 판단==",
@@ -287,7 +288,7 @@ ch2 = chapter(2, "버그와 실패는 다르다", [
     ]),
 
     keep(h3("2.2", "약속의 세 종류"),
-    table([18, 34, 48], ["종류", "뜻", "예 (네 코드에서 찾아 본다)"], [
+    table([18, 34, 48], ["종류", "뜻", "예 (시작 코드에서 찾아 본다)"], [
         ["전제 조건", "부르는 쪽이 지켜야 하는 것", "`IsKeyPressed( key )`에 넘기는 `key`는 `EKey`에 있는 값이다"],
         ["사후 조건", "함수가 끝났을 때 보장하는 것", "`Init`이 성공을 돌려주면 창과 입력 관리자가 만들어져 있다"],
         ["불변식", "객체가 살아 있는 동안 늘 참인 것", "`Run()`이 도는 동안 창 핸들을 담은 멤버는 `nullptr`이 아니다"],
@@ -329,8 +330,8 @@ ch3 = chapter(3, "assert가 하는 일", [
               ("주의", "`NDEBUG`는 `<cassert>`를 포함하는 순간의 것을 본다. 포함할 때마다 `assert`가 다시 정의된다"),
               ("헤더", "`<cassert>`. MSVC에서 실제 정의는 Windows SDK의 `ucrt/assert.h`에 있다")],
        lib="C++ 표준 라이브러리"),
-    p("이 프로젝트의 Debug 구성은 `_DEBUG`를, Release 구성은 `NDEBUG`를 정의한다 (`Engine/Engine.vcxproj:145`, `:163`, "
-      "`Client/Client.vcxproj:135`, `:154`). 두 이름은 짝이 아니다. `NDEBUG`는 표준이 `assert`를 끄는 스위치로 정한 "
+    p("이 프로젝트의 Debug 구성은 `_DEBUG`를, Release 구성은 `NDEBUG`를 정의한다 (두 프로젝트의 ‘전처리기 정의’ 설정. "
+      "Visual Studio가 프로젝트를 만들 때 넣어 둔다). 두 이름은 짝이 아니다. `NDEBUG`는 표준이 `assert`를 끄는 스위치로 정한 "
       "이름이고, `_DEBUG`는 MSVC가 디버그용 런타임 라이브러리를 쓸 때 정의하는 이름이다. 둘 다 없는 빌드도 만들 수 있다."),
     p("MSVC는 실패 메시지를 `stderr`에 찍을지 대화상자로 띄울지를 프로그램 종류와 런타임 설정(`_set_error_mode`)에 "
       "따라 정한다. 실제로 무엇이 보이는지는 미션 1에서 직접 본다."),
@@ -356,8 +357,7 @@ assert( hp <= max_hp );                        // what you write: Player.cpp, li
        "컴파일하는 동안 조건을 검사한다. 거짓이면 그 줄에서 컴파일이 멈춘다. 매크로도 함수도 아닌 키워드라서 헤더가 "
        "필요 없다.",
        params=[("`constant_expression`", "컴파일할 때 값이 정해지는 조건. `sizeof`, `constexpr` 상수, 타입 검사 같은 것"),
-               ("`\"message\"`", "오류에 함께 나올 문자열 리터럴. C++17부터 생략할 수 있다 (이 프로젝트는 C++20이다, "
-                               "`Engine/Engine.vcxproj:149`)")],
+               ("`\"message\"`", "오류에 함께 나올 문자열 리터럴. C++17부터 생략할 수 있다 (이 프로젝트는 C++20이다)")],
        returns="없다. 실행 파일에 아무것도 남기지 않는다",
        notes=[("거짓이면", "컴파일 오류가 난다. MSVC의 번호는 C2338이고, 메시지를 생략했으면 C2607이다"),
               ("쓸 수 있는 곳", "함수 안, 클래스 안, 파일 범위 어디에나 선언처럼 쓴다"),
@@ -664,7 +664,7 @@ VERIFY( _handles.erase( id ) == 1 );    // the erase must still run when checks 
     keep(h3("6.4", "어디에 넣을 것인가"),
     p("assert를 넣을지 따져 볼 자리들이다. 위의 셋은 1.1절에서 확인한 자리이고, 아래 둘은 1-4·1-5강을 거치며 생긴 "
       "자리다. 오른쪽 칸은 답이 아니라 판단할 때 던질 질문이다."),
-    table([30, 30, 40], ["네 코드에서 찾을 자리", "지켜져야 하는 것", "판단할 것"], [
+    table([30, 30, 40], ["시작 코드에서 찾을 자리", "지켜져야 하는 것", "판단할 것"], [
         ["`MInputManager`의 조회 함수 셋", "`key`가 유효한 범위다",
          "버그인가 실패인가 (2.1절). 프레임마다 불리는 함수다. 검사 비용은 괜찮은가"],
         ["`GEngine::GetInputManager`", "`Init`이 성공한 뒤다", "여기서 검사하는가, 받아 쓰는 쪽에서 하는가. 반환 타입이 참조였다면 어땠는가"],
@@ -674,9 +674,9 @@ VERIFY( _handles.erase( id ) == 1 );    // the erase must still run when checks 
         ["레벨을 글자로 바꾸는 `switch` (1-5강)", "모든 `ELogLevel`을 다뤘다",
          "`default`에 닿는 것은 어떤 종류의 일인가. Logger 안의 assert는 무엇으로 보고하는가"],
     ], cell_cls=["lab", "", ""])),
-    box("point", "미션 전에: 자기 코드를 읽는다",
-        "다섯 자리를 네 코드에서 찾아 파일 이름과 줄 번호를 적어 둔다. 이름이나 모양이 앞 강 자료와 달라졌다면 네 코드가 "
-        "기준이다. 같은 종류로 보이는 자리가 더 있으면 표에 더한다."),
+    box("point", "미션 전에: 시작 코드를 읽는다",
+        "다섯 자리를 14장의 시작 코드에서 찾아 파일 이름과 줄 번호를 적어 둔다. 앞 강을 다른 이름이나 모양으로 끝낸 "
+        "코드로 이어 가고 있다면 그 코드가 기준이다. 같은 종류로 보이는 자리가 더 있으면 표에 더한다."),
 
     keep(h3("6.5", "이 강에서 하지 않는 것"),
     table([30, 70], ["미루는 것", "이유"], [
@@ -738,7 +738,7 @@ ch7 = chapter(7, "구현 미션", [
          "7단계에서 넣은 조건을 하나씩 일부러 깨뜨려 9장의 기준을 확인하고, 시험하려고 넣은 코드를 지운 뒤 커밋 "
          "하나로 묶는다. **통과:** 9장의 여덟 줄이 모두 맞다."),
     ]),
-], lead="먼저 6.4절 표의 자리를 네 코드에서 찾는다. 단계마다 빌드해서 확인하고, “통과”에 적힌 것이 보이면 다음으로 "
+], lead="먼저 6.4절 표의 자리를 시작 코드에서 찾는다. 단계마다 빌드해서 확인하고, “통과”에 적힌 것이 보이면 다음으로 "
         "간다. 힌트는 막혔을 때 하나씩만 본다. 무엇을 하라는 것인지 그래도 분명하지 않으면 맨 뒤 13장에 단계별로 "
         "풀어 적은 목록이 있다.", pb=True)
 
@@ -752,7 +752,7 @@ ch8 = chapter(8, "흔한 함정", [
         ["매크로 인자가 너무 많다는 경고 (C4002)", "조건 안의 쉼표를 전처리기가 인자 구분으로 읽었다", "조건을 `( )`로 한 번 더 감싼다"],
         ["보고하다가 다시 assert가 깨져 끝없이 반복된다", "Logger 안의 assert가 Logger로 보고한다", "보고 함수에 중단점을 걸고 호출 스택을 본다"],
         ["Release에서 “초기화했지만 참조하지 않은 지역 변수” 경고 (C4189)", "그 변수를 assert에서만 썼다",
-         "`/W4`에서 나오는 경고다. 지금은 `Level3`이다 (`Engine/Engine.vcxproj:159`)"],
+         "`/W4`에서 나오는 경고다. Visual Studio가 만든 프로젝트의 기본값은 `Level3`이다"],
     ], compact=True),
 ], lead="증상에서 거꾸로 찾는 표다.")
 
@@ -769,7 +769,7 @@ ch9 = chapter(9, "완료 기준", [
     ]),
     console(Raw(
         '<span class="dim">[14:02:09.774]</span> <span class="err">[Fatal]</span> [Core ] '
-        'Assertion failed: code &lt; kKeyRangeMax  <span class="dim">(InputManager.cpp:36)</span>\n'
+        'Assertion failed: IsValidKey( key )  <span class="dim">(InputManager.cpp:31)</span>\n'
         '<span class="dim">[14:02:09.774]</span> <span class="err">[Fatal]</span> [Core ] key code was 512'
     ), title="기대하는 출력 (형식과 문구는 예시)"),
 ], lead="전부 눈이나 검색으로 확인할 수 있는 조건이다.")
@@ -862,10 +862,10 @@ ch13 = chapter(13, "할 일 목록", [
     ], cell_cls=["lab", ""], compact=True)),
 
     h3("13.2", "미션별 할 일"),
-    todo("미션 전에 — 결정을 적고 네 코드를 읽는다", [
-        ["1", "1.1절 표의 세 자리를 네 코드에서 찾아, 지금 무엇을 돌려주고 무엇을 확인하는지 적는다", "세 행에 지금의 동작이 적혀 있다"],
+    todo("미션 전에 — 결정을 적고 시작 코드를 읽는다", [
+        ["1", "1.1절 표의 세 자리를 시작 코드에서 찾아, 지금 무엇을 돌려주고 무엇을 확인하는지 적는다", "세 행에 지금의 동작이 적혀 있다"],
         ["2", "6.2절의 여덟 행마다 하나를 고르고 이유를 한 줄씩 적는다", "여덟 행에 고른 것과 이유가 있다"],
-        ["3", "6.4절 표의 다섯 자리를 네 코드에서 찾아 파일 이름과 줄 번호를 적는다. 같은 종류의 자리가 더 있으면 표에 더한다",
+        ["3", "6.4절 표의 다섯 자리를 시작 코드에서 찾아 파일 이름과 줄 번호를 적는다. 같은 종류의 자리가 더 있으면 표에 더한다",
          "다섯 행에 파일과 줄이 있다"],
     ]),
     todo("미션 1 — 표준 assert가 깨지는 것을 본다", [
@@ -925,11 +925,65 @@ ch13 = chapter(13, "할 일 목록", [
 ], lead="미션의 문장만으로 무엇을 하라는 것인지 분명하지 않을 때 보는 목록이다. 미션마다 할 일을 한 줄씩 풀고, 됐는지 "
         "보는 법을 옆에 적었다. 어떻게 하는지는 적지 않았다. 그것은 2 〜 5장과 미션의 힌트에 있다.", pb=True)
 
+L = "1-6"
+ch14 = chapter(14, "시작 코드", [
+    p("1-5강의 완성 코드(1-5강 15장)와 같다. 이 강에서 고치는 두 파일과 판단할 자리가 든 `Logger.cpp`의 한 토막만 다시 "
+      "싣는다. 나머지는 앞 강 그대로다. `Logger.h`와 `LogLevel.h`는 1-5강 15장, `EngineCore.h`와 `InputManager.h`는 "
+      "1-4강 15장, `main.cpp`는 1-5강 15장에 있다."),
+    listing(L, "start", "Engine/Manager/InputManager.cpp"),
+    listing(L, "start", "Engine/Core/EngineCore.cpp"),
+    listing(L, "start", "Engine/Core/Logger.cpp", only=("const char* LevelName", "    }")),
+    table([34, 66], ["1.1절과 6.4절의 자리", "시작 코드에서 일어나는 일"], [
+        ["조회 함수 셋", "잘못된 키면 `Warn` 로그를 찍고 `false`를 돌려준다. “안 눌렸다”와 같은 값이다"],
+        ["`GetInputManager`", "`Init` 전에는 `nullptr`을 돌려준다. 죽는 곳은 받아 쓴 쪽의 `->`다"],
+        ["`cbSetKey`", "`key`의 범위는 거르지만, user pointer에서 꺼낸 값은 확인하지 않고 쓴다"],
+        ["`Run`", "콜백이 없으면 경고한다. 창이 있는지는 확인하지 않는다"],
+        ["`LevelName`의 `switch`", "여섯 레벨을 모두 다루고, 그 밖의 값이면 `\"?\"`를 돌려준다"],
+    ], cell_cls=["lab", ""], compact=True),
+], lead="이 강의 미션이 출발하는 상태다. 잘못 불러도 엔진은 값 하나를 돌려주거나 로그 한 줄을 찍고 계속 간다.", pb=True)
+
+ch15 = chapter(15, "완성 코드", [
+    box("warn", "먼저 해 보고 본다",
+        "7장의 미션을 직접 해 본 뒤에 견주어 보는 용도다. 6.3절의 스케치와 13.1절의 기본 선택을 따른 한 가지 답이고, "
+        "다른 결정을 했다면 모양이 다른 것이 맞다."),
+    h3("15.1", "새 파일: Assert"),
+    listing(L, "final", "Engine/Core/Assert.h"),
+    listing(L, "final", "Engine/Core/Assert.cpp"),
+    ul([
+        "**보고는 함수가, 멈추는 일은 매크로가 한다.** `ReportAssertFailure`는 `.cpp`에 있어서 `Assert.h`가 `Logger.h`를 "
+        "포함하지 않는다. `__debugbreak()`는 매크로 본문에 있어서 디버거가 조건을 적은 줄에 선다 (4.3절).",
+        "**보고에 찍히는 위치는 조건을 적은 자리다.** 로그 매크로를 거치지 않고 `Log()`에 `__FILE__`과 `__LINE__`을 직접 "
+        "넘긴다. 로그 매크로를 썼다면 `Assert.cpp`의 줄이 찍혔을 것이다.",
+        "**`NDEBUG`가 있으면 `ASSERT`의 식은 사라지고 `VERIFY`의 식은 남는다.** 사라진 매크로의 메시지 인자도 계산되지 않는다.",
+        "**`Fatal` 줄은 멈추기 전에 파일까지 나간다.** Logger가 줄마다 flush하기 때문이다 (1-5강 13.1절의 셋째 선택).",
+        "**디버거 없이 실행하면** 보고가 로그에 남고 프로세스가 중단점 예외로 끝난다 (13.1절의 넷째 선택).",
+    ]),
+    h3("15.2", "바뀐 파일"),
+    p("색이 깔린 줄이 시작 코드에 없던 줄이다."),
+    listing(L, "final", "Engine/Manager/InputManager.cpp", base="start"),
+    listing(L, "final", "Engine/Core/EngineCore.cpp", base="start"),
+    keep(h3("15.3", "다섯 자리의 판단"),
+    table([28, 12, 60], ["6.4절의 자리", "판단", "이유와 한 일"], [
+        ["조회 함수 셋", "버그", "키는 코드에 적힌 `EKey` 상수다. `ASSERT_MSG`를 넣고 `Warn` 로그와 `return false`를 뺐다"],
+        ["`GetInputManager`", "버그", "`Init`보다 먼저 부른 것은 순서를 틀린 코드다. 받아 쓰는 쪽마다가 아니라 여기 한 곳에서 검사한다"],
+        ["`cbSetKey`의 user pointer", "버그", "`Init`이 콜백보다 먼저 맡긴다. `nullptr`이면 `Init`의 순서가 틀린 것이다"],
+        ["`cbSetKey`의 `key`", "둘 다 아니다", "GLFW가 준 바깥의 값이다. assert 없이 걸러 내기만 한다"],
+        ["`Run`", "버그", "창 없이 부른 것은 `Init`의 실패를 무시한 코드다. 콜백이 없는 것은 허용하고 경고만 남긴다"],
+        ["`LevelName`의 `switch`", "그대로 둔다", "Logger 안의 assert는 Logger로 보고하게 되어 서로 물린다. `\"?\"`를 돌려주는 줄을 남겼다"],
+    ], cell_cls=["lab", "c", ""], compact=True)),
+    p("조회 함수에서 `return false`를 뺐으므로, 검사를 뺀 빌드에서 잘못된 키가 들어오면 배열 밖을 읽는다. 버그로 판단한 "
+      "자리는 검사를 켠 빌드에서 모두 잡아낸다는 것이 이 선택의 전제다. 한 쪽짜리 정책 문서는 13.1절의 표에 이유를 "
+      "한 줄씩 붙인 것이면 된다."),
+    p("시작 코드와 완성 코드는 MinGW-w64의 GCC 13(C++20)으로 경고 없이 컴파일하고(`NDEBUG`가 있는 빌드 포함) Wine에서 "
+      "실행해 확인했다. 조회 함수에 512를 넘기면 9장의 두 줄이 `Fatal`로 찍히고 그 줄에서 중단점 예외가 난다. 평소 "
+      "실행은 종료 코드 0으로 끝난다. MSVC로 빌드해 보지는 않았고, Visual Studio 디버거가 서는 줄은 직접 보지 못했다."),
+], lead="미션 8까지 끝낸 상태다. 1 〜 6단계에서 시험하려고 넣은 코드는 남아 있지 않다.", pb=True)
+
 if __name__ == "__main__":
     info = build(
         {"title": f"ClaudGL Engine {ME['id']} {ME['title']} v{ME['ver']}",
          "footer": f"ClaudGL Engine · {ME['id']} {ME['title']} · v{ME['ver']}"},
-        COVER, [ch1, ch2, ch3, ch4, ch5, ch6, ch7, ch8, ch9, ch10, ch11, ch12, ch13], OUT_HTML,
+        COVER, [ch1, ch2, ch3, ch4, ch5, ch6, ch7, ch8, ch9, ch10, ch11, ch12, ch13, ch14, ch15], OUT_HTML,
     )
     pages = render(OUT_HTML, OUT_PDF)
     print(f"pdf: {OUT_PDF} ({pages} pages)")

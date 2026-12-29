@@ -156,9 +156,13 @@ table.t tr.sum td { background: var(--beige) !important; font-weight: 700; color
 .box.ex .bt { color: var(--green); }
 .box.ex .code, .box.ex .console { margin: 1.6mm 0 2mm; }
 
+.toc.tight .row { padding-top: 0.6mm; padding-bottom: 0.6mm; }
+
 /* ---------- code ---------- */
 
 .code { border: 1px solid var(--line); border-radius: 2mm; background: var(--cream); margin: 2mm 0 4mm; overflow: hidden; break-inside: avoid; }
+.code.long { overflow: visible; break-inside: auto; }
+.code.long pre { overflow: visible; font-size: 8.2pt; line-height: 1.42; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .code .chd { display: flex; justify-content: space-between; align-items: center; padding: 1.4mm 3.6mm; background: var(--beige); border-bottom: 1px solid var(--line); }
 .code .chd .file { font-family: var(--mono); font-size: 8pt; color: var(--ink); font-weight: 700; }
 .code .chd .tag { font-size: 7.2pt; font-weight: 700; letter-spacing: 0.12em; color: var(--muted); }

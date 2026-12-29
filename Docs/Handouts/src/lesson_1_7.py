@@ -1,10 +1,11 @@
 """Lesson 1-7 -- files and paths (mission-style handout, lecture format).
 
-Written for the code a reader has after lessons 1-1 to 1-6 of the handouts.
-Engine code is referred to by function name only. Quotes (tag "now") are limited
-to files the reader did not write: project settings and Engine/framework.h.
+Self-contained: the lesson starts from the code printed in chapter 14 (what
+lessons 1-1 to 1-6 of the handouts add up to) and ends at the code printed in
+chapter 15. It never refers to the state of the real engine folder. Both states
+live in src/code/1-7/{start,final} and are printed with listing().
 Standard-library and Win32 behaviour was checked against the headers and
-sources named in section 1.4, not by building the project.
+sources named in section 1.4.
 
 Version 2 (2026-11-19): the mission format of lesson 1-4 v4. Each mission step
 now states what must be done as plain statements and ends with a "통과" (pass)
@@ -15,6 +16,16 @@ numbers; the eight mission steps keep their numbers and meaning.
 
 Version 3 (2026-12-29): wording only. No phrase speaks to one reader or tells
 one person's story; missions, numbers and code are unchanged.
+
+Version 4 (2026-12-29): self-contained. Every reference to the real repository
+(file:line, project files, aliases in framework.h) is gone; new chapters 14
+"시작 코드" and 15 "완성 코드". Chapters 1 to 13 and the eight missions keep their
+numbers. The code was compiled with MinGW-w64 GCC 13 and run under Wine.
+
+Version 5 (2026-12-29): only the printed code changed, to match the start and
+final code now given in lessons 1-1 to 1-6: EngineCore.h forward-declares
+MInputManager, the key queries are const, Run() reads the clock once before the
+loop, and Init() logs one Info line when it succeeds.
 
 Run:  python -I src/lesson_1_7.py      (from Docs/Handouts, with the handout venv)
 """
@@ -35,8 +46,6 @@ ME = lesson("1-7")
 OUT_PDF = ROOT / handout_name(ME["id"])
 OUT_HTML = ROOT / "_build" / "lesson_1_7.html"
 
-# Project files, library headers and runtime sources were read on this day.
-READ_DATE = "2026-11-18"
 # Toolchain of the PC the declarations and sources were read on (another PC may differ).
 MSVC_VER = "MSVC 14.44"
 SDK_VER = "Windows SDK 10.0.26100.0"
@@ -55,15 +64,15 @@ COVER = cover(
         ("선수 지식", "1-4강(실패를 알리는 `Init`), 1-5강(로그 매크로), 1-6강(오류 정책)을 끝낸 뒤에 한다"),
         ("예상 시간", f"읽기 1시간 + 구현 2시간 남짓 (계획서 기준 {ME['hours']}시간)"),
         ("건드릴 파일", "`Engine/Core/FileSystem.h`·`.cpp`(새 파일), `Assets/`(새 폴더), `Client/main.cpp`"),
-        ("코드 기준", f"엔진 코드는 함수 이름으로 가리킨다. 설정과 라이브러리는 {READ_DATE}에 확인했다 (1.4절)"),
+        ("코드 기준", "자료 안의 코드만 쓴다. 14장의 시작 코드에서 출발해 15장의 완성 코드로 끝난다 (1.4절)"),
     ],
     note=("읽는 법",
           "2장이 이 강의 문제이고 3 〜 5장이 도구다. 6장에서 에셋 폴더를 찾는 방법을 고른 뒤 7장의 미션을 순서대로 "
           "한다. 미션이 무엇을 하라는 것인지 분명하지 않으면 13장의 할 일 목록을 본다. 예시 상자는 미션과 다른 값으로 "
-          "든 작은 예다. 코드 블록은 완성본이 아니다."),
+          "든 작은 예다. 완성 코드는 맨 뒤 15장에 있으니 미션을 해 본 뒤에 본다."),
     toc=["왜 필요한가", "작업 디렉터리와 실행 파일의 위치", "std::filesystem: 경로를 값으로", "파일 읽기: 텍스트와 바이너리",
          "인코딩: 바이트와 글자", "설계", "구현 미션", "흔한 함정", "완료 기준", "생각해 볼 질문", "해설", "용어집",
-         "할 일 목록"],
+         "할 일 목록", "시작 코드", "완성 코드"],
 )
 
 # --------------------------------------------------------------------------
@@ -189,23 +198,20 @@ ch1 = chapter(1, "왜 필요한가", [
       "디렉터리는 프로그램이 정하지 않는다. 프로그램을 실행시킨 쪽이 정한다."),
     FIG_CWD.render("에셋 폴더를 저장소 폴더 바로 아래에 두었을 때다 (폴더 이름은 예시). 글자가 같은 경로가 실행하는 "
                    "방법마다 다른 곳을 가리키고, 셋 가운데 하나만 맞는다."),
-    code(r"""
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
-    <OutDir>$(SolutionDir)$(Configuration)\$(PlatformTarget)\</OutDir>
-""", lang="xml", title="Client/Client.vcxproj", tag="now", start=85, hl=[86]),
-    p("실행 파일은 저장소 폴더 아래의 `Debug\\x64\\`에 만들어진다(86행). 프로젝트 파일은 `Client\\`에 있고, "
+    p("이 자료는 실행 파일이 저장소 폴더 아래의 `Debug\\x64\\`에 만들어진다고 본다. Client 프로젝트의 출력 디렉터리를 "
+      "`$(SolutionDir)$(Configuration)\\$(PlatformTarget)\\`로 둔 것이다. 프로젝트 파일은 `Client\\`에 있고, "
       "Visual Studio는 따로 정하지 않으면 그 폴더를 작업 디렉터리로 준다 (2.2절). 탐색기는 실행 파일이 있는 폴더를 "
       "준다. 그래서 그림의 위 두 줄은 서로 다른 폴더에서 출발하고, 어느 쪽도 에셋 폴더에 닿지 못한다."),
 
     h3("1.2", "로그 파일에도 있던 문제"),
-    keep(h4("작성한 코드에서 확인할 것"),
+    keep(h4("시작 코드에서 확인할 것 (14장)"),
     table([28, 32, 40], CHECK_HEADER, [
-        ["`GLogger::Init`에 넘기는 파일 이름", "1-5강 6.2절에서 자리를 정한, `GLogger::Init`을 부르는 줄",
-         "`\"ClaudGL.log\"`처럼 이름뿐이면 상대 경로다. 로그 파일이 실행하는 방법마다 다른 폴더에 생긴다 (1-5강 5.3절)"],
-        ["지금 로그 파일이 있는 곳", "저장소 폴더 전체에서 `*.log` 검색",
-         "`Client/`와 `Debug/x64/`에 하나씩 있다면 두 가지 방법으로 실행해 본 것이다"],
-        ["파일을 여는 코드가 있는 곳", "`Engine/`과 `Client/`에서 `fstream`, `fopen` 검색",
-         "지금은 Logger 한 곳일 것이다. 읽는 코드가 여기저기 생기기 전에 한 파일로 모을 자리를 만든다"],
+        ["`GLogger::Init`에 넘기는 파일 이름", "`Client/main.cpp`에서 `main`의 첫 줄",
+         "`\"ClaudGL.log\"`는 이름뿐인 상대 경로다. 로그 파일이 실행하는 방법마다 다른 폴더에 생긴다 (1-5강 5.3절)"],
+        ["로그 파일이 생기는 곳", "실행한 뒤 저장소 폴더 전체에서 `*.log` 검색",
+         "Visual Studio로 한 번, 더블클릭으로 한 번 실행하면 `Client/`와 `Debug/x64/`에 하나씩 생긴다"],
+        ["파일을 여는 코드가 있는 곳", "`Engine/Core/Logger.cpp`의 `GLogger::Init`",
+         "지금은 이 한 곳뿐이다. 읽는 코드가 여기저기 생기기 전에 한 파일로 모을 자리를 만든다"],
     ], cell_cls=["lab", "", ""])),
     p("로그 파일은 어느 폴더에 생겨도 프로그램이 돌았다. 읽을 파일은 그렇지 않다. 엉뚱한 폴더에서 찾으면 열리지 않고, "
       "그 실패는 IDE에서 실행할 때는 보이지 않다가 실행 파일을 직접 띄운 날에 처음 나타난다."),
@@ -219,11 +225,14 @@ ch1 = chapter(1, "왜 필요한가", [
     ], cell_cls=["lab", "", ""], compact=True)),
 
     h3("1.4", "이 자료의 기준"),
-    p("엔진 코드는 1-1 〜 1-6강 자료의 선언을 기준으로 삼고 함수 이름으로 가리킨다. 작성한 코드의 이름이 다르면 그 이름이 "
-      f"맞다. 줄 번호까지 적은 것은 저장소에 처음부터 있던 파일뿐이다 (`Client/Client.vcxproj`, `Engine/framework.h`, "
-      f"`.gitignore`. {READ_DATE} 기준). 표준 라이브러리와 Windows의 동작은 {MSVC_VER}"
+    p("엔진 코드는 이 자료 안에 있는 것만 쓴다. 14장의 시작 코드는 1-1 〜 1-6강의 선언을 채워 한 벌로 만든 것이고, "
+      "미션은 그 위에서 한다. 앞 강을 다른 이름이나 다른 결정으로 끝냈다면 그 코드로 이어 가도 되고, 시작 코드로 "
+      "바꿔 놓고 해도 된다. 15장의 완성 코드는 13.1절의 기본 선택을 그대로 따른 결과다."),
+    p("시작 코드와 완성 코드는 MinGW-w64의 GCC 13(C++20)으로 경고 없이 컴파일하고 Wine에서 실행해 확인했다. MSVC로 "
+      "빌드해 보지는 않았다. "
+      f"표준 라이브러리와 Windows의 동작은 {MSVC_VER}"
       f"(`<filesystem>`, `<fstream>`과 그 소스)와 {SDK_VER}(`libloaderapi.h`, C 런타임 소스 `ucrt/lowio/read.cpp`)에서 "
-      "읽었다. 4.2절의 표는 C 런타임을 직접 불러 확인했다. 프로젝트를 빌드해서 확인한 것은 없다."),
+      "읽었다. 4.2절의 표는 C 런타임을 직접 불러 확인했다."),
 ], lead="지금까지 엔진이 디스크에서 읽은 파일은 없다. Part 2부터는 셰이더와 이미지와 모델을 읽는다. 그 전에 풀 문제가 "
         "하나 있다. 글자가 같은 경로가 실행하는 방법에 따라 다른 곳을 가리킨다.")
 
@@ -270,12 +279,12 @@ ch2 = chapter(2, "작업 디렉터리와 실행 파일의 위치", [
     keep(table([20, 42, 38], ["매크로", "저장소가 `C:\\Dev\\ClaudGL\\`에 있을 때의 값", "뜻"], [
         ["`$(SolutionDir)`", "`C:\\Dev\\ClaudGL\\`", "`.sln` 파일이 있는 폴더"],
         ["`$(ProjectDir)`", "`C:\\Dev\\ClaudGL\\Client\\`", "`.vcxproj` 파일이 있는 폴더. 작업 디렉터리의 기본값"],
-        ["`$(OutDir)`", "`C:\\Dev\\ClaudGL\\Debug\\x64\\`", "결과물이 만들어지는 폴더 (`Client/Client.vcxproj:86`)"],
+        ["`$(OutDir)`", "`C:\\Dev\\ClaudGL\\Debug\\x64\\`", "결과물이 만들어지는 폴더 (1.1절)"],
         ["`$(TargetPath)`", "`C:\\Dev\\ClaudGL\\Debug\\x64\\Client.exe`", "만들어진 실행 파일. F5가 실행하는 것"],
     ], cell_cls=["lab", "", ""], compact=True)),
     p("속성 창에서 이 칸을 고치면 값은 `Client.vcxproj`가 아니라 그 옆의 `Client.vcxproj.user`에 "
-      "`LocalDebuggerWorkingDirectory`라는 이름으로 저장된다. 사용자마다 따로 두는 설정 파일이고, 이 저장소의 "
-      "`.gitignore`는 `*.user`를 올리지 않는다(9행). 그래서 ==속성 창에서 고친 작업 디렉터리는 그 PC에만 남는다==. "
+      "`LocalDebuggerWorkingDirectory`라는 이름으로 저장된다. 사용자마다 따로 두는 설정 파일이라, Visual Studio용 "
+      "`.gitignore`는 보통 `*.user`를 올리지 않는다. 그래서 ==속성 창에서 고친 작업 디렉터리는 그 PC에만 남는다==. "
       "저장소를 새로 받은 PC에서는 다시 기본값이다."),
     p("같은 이름의 속성을 `Client.vcxproj`의 `OutDir`가 적힌 `PropertyGroup`에 손으로 적어 저장소에 올릴 수도 있다 "
       "(CMake가 만드는 프로젝트 파일이 그렇게 한다. 실행해서 확인하지는 않았다). 기본값은 Visual Studio 2022의 "
@@ -525,13 +534,11 @@ file.read( buf, 16 );       // but the file holds only 10 bytes
     table([19, 21, 22, 38], ["타입", "`read`에 넘길 때", "0x80 이상의 값", "메모"], [
         ["`char`", "그대로", "MSVC에서 음수가 된다", "`std::string`의 원소 타입. 글자에 맞다"],
         ["`unsigned char`", "`reinterpret_cast`", "128 〜 255 그대로",
-         "C 라이브러리들이 바이트에 쓰는 타입. 이 프로젝트의 `byte`와 `uint8`이 이 타입의 별칭이다 "
-         "(`Engine/framework.h:25`, `:21`)"],
+         "C 라이브러리들이 바이트에 쓰는 타입"],
         ["`std::byte`", "`reinterpret_cast`", "정수가 아니다",
          "산술을 할 수 없고 `std::to_integer`로 꺼낸다. “글자도 수도 아닌 바이트”라는 뜻이 타입에 적힌다 (`<cstddef>`, C++17)"],
     ], cell_cls=["lab", "", "", ""], compact=True)),
-    p("`framework.h`의 두 별칭은 `unsigned __int8`로 적혀 있고, MSVC에서 그것은 `unsigned char`와 같은 타입이다. pch를 "
-      "거쳐 모든 파일에서 보인다. 줄 단위로 읽는 `std::getline`은 4-3강에서 OBJ를 읽을 때 쓴다. 바이너리 모드로 연 "
+    p("줄 단위로 읽는 `std::getline`은 4-3강에서 OBJ를 읽을 때 쓴다. 바이너리 모드로 연 "
       "CRLF 파일을 `std::getline`으로 자르면 줄마다 끝에 `\\r`이 남는다는 것만 기억해 둔다."),
 
     h3("4.4", "읽은 바이트를 넘기기: std::span"),
@@ -706,7 +713,7 @@ xcopy "$(SolutionDir)Assets" "$(OutDir)Assets" /E /I /Y /D
          "못 찾은 것을 언제 알게 되는가. 시작할 때인가, 한참 뒤 첫 파일을 읽을 때인가"],
         ["읽기가 실패를 알리는 모양", "1-6강에서 정한 규칙대로. 6.4절에 세 가지 모양이 있다",
          "이유는 누가 찍는가. 같은 실패가 두 번 찍히지 않는가 (1-4강 6.2절의 둘째 결정)"],
-        ["바이트의 타입", "`char` / `unsigned char`(`byte`) / `std::byte`", "4.3절의 표. 받아 쓸 쪽(2-5강의 이미지 읽기)은 어떤 타입을 원하는가"],
+        ["바이트의 타입", "`char` / `unsigned char` / `std::byte`", "4.3절의 표. 받아 쓸 쪽(2-5강의 이미지 읽기)은 어떤 타입을 원하는가"],
         ["`ReadText`의 모드와 다듬기", "텍스트 모드 / 바이너리 모드로 읽고 그대로 / 읽은 뒤 `\\r`과 BOM을 뗀다",
          "4.2절과 5.2절. 다듬는 일은 읽는 함수의 몫인가, 받아 쓰는 쪽의 몫인가"],
         ["로그 파일을 두는 곳", "작업 디렉터리 (지금) / 실행 파일 옆 / 따로 정한 폴더",
@@ -832,10 +839,8 @@ ch8 = chapter(8, "흔한 함정", [
         ["바이너리 파일이 앞부분만 읽힌다", "`std::ios::binary`를 빼먹었다. `1A`에서 멈췄다", "읽은 크기와 `file_size`를 비교한다 (4.2절)"],
         ["첫 줄 앞에 모르는 글자 셋이 있다", "파일이 BOM으로 시작한다", "`Format-Hex`로 처음 세 바이트를 본다"],
         ["`path`를 넘긴 로그 호출이 컴파일되지 않는다", "C++20의 `std::format`은 `path`를 모른다", "`generic_string()` 등으로 바꿔 넘긴다 (5.3절)"],
-        ["`byte`가 모호하다는 컴파일 오류 (C2872)", "`using namespace std;`가 있어 `std::byte`와 `Engine/framework.h:25`의 `byte`가 부딪힌다",
-         "그 `using` 줄을 지운다"],
         ["다른 PC에서 받은 저장소에 에셋 파일이 없다",
-         "`.gitignore`가 걸렀다. `*.obj`(79행)는 OBJ 모델도 거르고, `[Bb]in/`(31행)은 `Bin`이라는 폴더를 통째로 거른다",
+         "`.gitignore`가 걸렀다. Visual Studio용 `.gitignore`에 흔한 `*.obj`는 OBJ 모델도 거르고, `[Bb]in/`은 `Bin`이라는 폴더를 통째로 거른다",
          "`git check-ignore -v <경로>`"],
     ], compact=True),
 ], lead="증상에서 거꾸로 찾는 표다.")
@@ -853,15 +858,16 @@ ch9 = chapter(9, "완료 기준", [
         '<span class="dim">[14:02:07.101]</span> <span class="ok">[Info ]</span> [File ] working directory: '
         "C:/Dev/ClaudGL/Client\n"
         '<span class="dim">[14:02:07.102]</span> <span class="ok">[Info ]</span> [File ] asset root: C:/Dev/ClaudGL/Assets\n'
-        '<span class="dim">[14:02:07.104]</span> <span class="ok">[Info ]</span> [File ] Text/hello.txt: 46 bytes on disk, '
-        "43 characters, 3 lines\n"
+        '<span class="dim">[14:02:07.104]</span> <span class="ok">[Info ]</span> [File ] Text/hello.txt: 44 bytes on disk, '
+        "44 characters, 3 lines\n"
         '<span class="dim">[14:02:07.105]</span> <span class="ok">[Info ]</span> [File ] Data/ramp.bin: 256 bytes, '
         "first 8: 00 01 02 03 04 05 06 07, ramp ok\n"
+        '<span class="dim">[14:02:07.318]</span> <span class="ok">[Info ]</span> [Core ] Engine initialized: 800x600\n'
         '<span class="dim">--- the same Client.exe, started by a double click ---</span>\n'
         '<span class="dim">[14:05:31.440]</span> <span class="ok">[Info ]</span> [File ] working directory: '
         '<span class="warn">C:/Dev/ClaudGL/Debug/x64</span>\n'
         '<span class="dim">[14:05:31.441]</span> <span class="ok">[Info ]</span> [File ] asset root: C:/Dev/ClaudGL/Assets'
-    ), title="기대하는 출력 (형식, 문구, 숫자는 예시. 텍스트 모드로 읽었다면 글자 수가 크기보다 줄 수만큼 작다)"),
+    ), title="기대하는 출력 (줄 끝의 파일 위치는 뺐다. 숫자는 예시. 텍스트 모드로 읽었다면 글자 수가 줄 수만큼 작다)"),
 ], lead="전부 눈이나 검색으로 확인할 수 있는 조건이다. 작업 디렉터리가 달라져도 그 아래 줄들은 같아야 한다.")
 
 ch10 = chapter(10, "생각해 볼 질문", [
@@ -945,7 +951,7 @@ ch13 = chapter(13, "할 일 목록", [
         ["찾는 때와 부르는 곳", "시작할 때 한 번. `main`이 Logger를 켠 다음, 엔진을 시작하기 전에 부른다 (6.1절의 사용 예)"],
         ["읽기가 실패를 알리는 모양", "1-6강에서 정한 규칙 그대로. 반환값으로 알리기로 했다면 6.4절의 세 모양 가운데 첫째"
                               "(`bool`과 출력 인자)다. 이유와 찾아간 경로는 읽는 함수가 찍는다"],
-        ["바이트의 타입", "`unsigned char`. `Engine/framework.h`에 이미 있는 별칭 `byte`로 적는다"],
+        ["바이트의 타입", "`unsigned char`. 0x80 이상의 값도 음수가 되지 않고, 뒤에서 쓸 C 라이브러리가 받는 타입이다"],
         ["`ReadText`의 모드와 다듬기", "바이너리 모드로 읽고 그대로 준다. `\\r`과 BOM을 떼는 일은 받아 쓰는 쪽이 생길 때 다시 정한다"],
         ["로그 파일을 두는 곳", "지금처럼 작업 디렉터리. Logger의 코드는 고치지 않는다"],
         ["유틸리티의 모양", "이름 공간의 자유 함수. 6.4절의 스케치 그대로다"],
@@ -1022,11 +1028,70 @@ ch13 = chapter(13, "할 일 목록", [
 ], lead="미션의 문장만으로 무엇을 하라는 것인지 분명하지 않을 때 보는 목록이다. 미션마다 할 일을 한 줄씩 풀고, 됐는지 "
         "보는 법을 옆에 적었다. 어떻게 하는지는 적지 않았다. 그것은 2 〜 6장과 미션의 힌트에 있다.", pb=True)
 
+L = "1-7"
+ch14 = chapter(14, "시작 코드", [
+    h3("14.1", "파일 목록"),
+    table([40, 14, 46], ["파일", "실린 곳", "메모"], [
+        ["`framework.h`, 두 프로젝트의 `pch.h`, `InputKeys.h`", "14.2절", "1-1강의 준비 파일 (1-1강 16.2절)"],
+        ["`LogLevel.h`, `Logger.h`, `Logger.cpp`", "14.3절", "1-5강의 결과"],
+        ["`Assert.h`, `Assert.cpp`", "14.4절", "1-6강의 결과"],
+        ["`InputManager.h`, `InputManager.cpp`", "14.5절", "1-3강의 결과에 1-6강의 assert를 넣은 것"],
+        ["`EngineCore.h`, `EngineCore.cpp`", "14.6절", "1-1, 1-2, 1-4강의 결과"],
+        ["`main.cpp`", "14.7절", "A, S, D로 배경색을 바꾸고 Esc로 끝낸다"],
+    ], cell_cls=["lab", "c", ""], compact=True),
+    p("미션을 하는 동안 고치는 것은 `Client/main.cpp` 하나이고, 나머지는 읽기만 한다. 앞 강을 끝낸 코드가 이미 있다면 "
+      "이름이 같은지만 맞춰 보고 넘어가도 된다. 싣지 않은 것은 `#include \"pch.h\"` 한 줄뿐인 두 `pch.cpp`와 "
+      "바깥 라이브러리(GLFW, glad, GLM)다."),
+    h3("14.2", "준비 파일"),
+    listing(L, "start", "Engine/framework.h"),
+    listing(L, "start", "Engine/pch.h"),
+    listing(L, "start", "Client/pch.h"),
+    listing(L, "start", "Engine/Enum/InputKeys.h"),
+    h3("14.3", "Logger"),
+    listing(L, "start", "Engine/Enum/LogLevel.h"),
+    listing(L, "start", "Engine/Core/Logger.h"),
+    listing(L, "start", "Engine/Core/Logger.cpp"),
+    h3("14.4", "Assert"),
+    listing(L, "start", "Engine/Core/Assert.h"),
+    listing(L, "start", "Engine/Core/Assert.cpp"),
+    h3("14.5", "InputManager"),
+    listing(L, "start", "Engine/Manager/InputManager.h"),
+    listing(L, "start", "Engine/Manager/InputManager.cpp"),
+    h3("14.6", "EngineCore"),
+    listing(L, "start", "Engine/Core/EngineCore.h"),
+    listing(L, "start", "Engine/Core/EngineCore.cpp"),
+    h3("14.7", "main"),
+    listing(L, "start", "Client/main.cpp"),
+], lead="1-6강까지 끝낸 상태의 코드 한 벌이다. 결정이 갈리는 자리는 앞 강 자료의 “막혔을 때의 기본 선택”을 따랐다. "
+        "이 강의 미션은 여기서 출발한다.", pb=True)
+
+ch15 = chapter(15, "완성 코드", [
+    box("warn", "먼저 해 보고 본다",
+        "7장의 미션을 직접 해 본 뒤에 견주어 보는 용도다. 13.1절의 기본 선택을 따른 한 가지 답이고, 다른 결정을 했다면 "
+        "모양이 다른 것이 맞다."),
+    h3("15.1", "새 파일: FileSystem"),
+    p("나머지 엔진 파일은 14장과 같다. Engine 프로젝트에 두 파일을 더한다."),
+    listing(L, "final", "Engine/Core/FileSystem.h"),
+    listing(L, "final", "Engine/Core/FileSystem.cpp"),
+    ul([
+        "**두 읽기 함수는 본문이 같다.** 담는 그릇만 달라서 `ReadWhole` 하나로 묶었다. 텍스트도 바이너리 모드로 읽으므로 "
+        "크기와 글자 수가 늘 같다 (4.2절).",
+        "**실패는 두 층으로 나뉜다.** 파일이 없는 것은 로그와 `false`로, `Init` 전에 부른 것은 `ASSERT_MSG`로 다룬다 "
+        "(1-6강 2.1절).",
+        "**남겨 둔 구멍이 하나 있다.** `generic_string()`은 현재 코드 페이지에 없는 글자를 만나면 예외를 던진다 (5.3절의 표). "
+        "저장소를 그런 글자가 든 폴더에 두었을 때만 드러난다.",
+    ]),
+    h3("15.2", "바뀐 파일: main"),
+    p("색이 깔린 줄이 시작 코드에 없던 줄이다."),
+    listing(L, "final", "Client/main.cpp", base="start"),
+    p("`Assets/Text/hello.txt`와 `Assets/Data/ramp.bin`은 6.1절대로 만든다. 실행하면 9장의 출력이 나온다."),
+], lead="미션 8까지 끝낸 상태다. 3단계의 임시 코드는 지웠고, 읽기를 확인하는 `ReportTestFiles`는 남겼다.", pb=True)
+
 if __name__ == "__main__":
     info = build(
         {"title": f"ClaudGL Engine {ME['id']} {ME['title']} v{ME['ver']}",
          "footer": f"ClaudGL Engine · {ME['id']} {ME['title']} · v{ME['ver']}"},
-        COVER, [ch1, ch2, ch3, ch4, ch5, ch6, ch7, ch8, ch9, ch10, ch11, ch12, ch13], OUT_HTML,
+        COVER, [ch1, ch2, ch3, ch4, ch5, ch6, ch7, ch8, ch9, ch10, ch11, ch12, ch13, ch14, ch15], OUT_HTML,
     )
     pages = render(OUT_HTML, OUT_PDF)
     print(f"pdf: {OUT_PDF} ({pages} pages)")

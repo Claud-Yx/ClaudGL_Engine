@@ -14,6 +14,7 @@ Raw, so helpers can be nested freely.
 from __future__ import annotations
 
 import base64
+import difflib
 import html
 import math
 import re
@@ -145,7 +146,7 @@ def cover(eyebrow, title, heading, sub, info, note=None, toc=None) -> Raw:
                 for i, t in enumerate(chunk, start=start)
             )
             cols.append(f'<div class="col">{rows_html}</div>')
-        parts.append(f'<div class="toc">{"".join(cols)}</div>')
+        parts.append(f'<div class="{'toc tight' if len(toc) > 14 else 'toc'}">{"".join(cols)}</div>')
     parts.append("</section>")
     return Raw("\n".join(parts))
 
@@ -287,20 +288,28 @@ CODE_TAGS = {
     "syntax": "문법",
     "bad": "안티패턴",
     "now": "현재 코드",
+    "start": "시작 코드",
+    "final": "완성 코드",
 }
+
+# Whole files: never flagged for their length, and allowed to run over a page break.
+LISTING_TAGS = ("start", "final")
 
 
 def code(src: str, lang: str = "cpp", title=None, tag: str | None = None, hl=None, start: int | None = None) -> Raw:
     """Syntax-highlighted code block.
 
-    tag   -- sketch | usage | syntax | bad | now (shown top right)
+    tag   -- sketch | usage | syntax | bad | now | start | final (shown top right)
     start -- real line number of the first line; shows a line-number gutter.
              Use it when quoting repository code so the text can say file:line.
     hl    -- lines to highlight: real line numbers when start is given,
              otherwise 1-based positions inside src
 
-    Mentor rule: handouts never carry complete implementations. Use code() for
-    declarations, call-site examples, 1-3 line API syntax and anti-patterns.
+    Mentor rule: the chapters a reader works through never carry complete
+    implementations. Use code() there for declarations, call-site examples, 1-3
+    line API syntax and anti-patterns. Every handout is self-contained:
+    its last two chapters print the starting code and the finished code with
+    listing(). It never refers to the state of the real engine folder.
     Comments inside code must be English.
     """
     _stats["code_blocks"] += 1
@@ -313,7 +322,7 @@ def code(src: str, lang: str = "cpp", title=None, tag: str | None = None, hl=Non
     if longest > MAX_CODE_COLS:
         _issues.append(f"code line too long ({longest} cols): {name}")
     # Quoted repository code (tag "now") is the user's own work, not a leaked solution.
-    if len(lines) > MAX_CODE_LINES and tag != "now":
+    if len(lines) > MAX_CODE_LINES and tag != "now" and tag not in LISTING_TAGS:
         _issues.append(f"code block too long ({len(lines)} lines, complete solution?): {name}")
 
     inner = highlight(src, get_lexer_by_name(lang), HtmlFormatter(nowrap=True)).rstrip("\n")
@@ -338,7 +347,46 @@ def code(src: str, lang: str = "cpp", title=None, tag: str | None = None, hl=Non
             cls = "tag bad" if tag == "bad" else "tag"
             tag_html = f'<span class="{cls}">{esc(CODE_TAGS.get(tag, tag))}</span>'
         head = f'<div class="chd"><span class="file">{esc(title or "")}</span>{tag_html}</div>'
-    return Raw(f'<div class="code">{head}<pre>{inner}</pre></div>')
+    cls = "code long" if tag in LISTING_TAGS else "code"
+    return Raw(f'<div class="{cls}">{head}<pre>{inner}</pre></div>')
+
+
+CODE_DIR = ENGINE_DIR.parent / "src" / "code"
+
+
+def listing(lesson_id: str, state: str, file: str, base: str | None = None, only: tuple | None = None) -> Raw:
+    """One whole source file of a lesson, read from src/code/<lesson>/<state>/<file>.
+
+    state -- "start" or "final"
+    base  -- another state of the same lesson; lines that differ from it are highlighted
+    only  -- (first, last) texts; print just the lines from the first match to the
+             next line that equals the second text (an excerpt of a long file)
+    """
+    path = CODE_DIR / lesson_id / state / file
+    lines = path.read_text(encoding="utf-8").strip("\n").split("\n")
+    marks: set[int] = set()
+    old = CODE_DIR / lesson_id / base / file if base else None
+    if old and old.exists():
+        before = old.read_text(encoding="utf-8").strip("\n").split("\n")
+        for op, _, _, j1, j2 in difflib.SequenceMatcher(None, before, lines, autojunk=False).get_opcodes():
+            if op in ("insert", "replace"):
+                marks.update(range(j1, j2))
+    title = file
+    if only:
+        first = next(i for i, line in enumerate(lines) if only[0] in line)
+        last = next(i for i in range(first, len(lines)) if lines[i] == only[1])
+        lines, marks = lines[first:last + 1], {m - first for m in marks if first <= m <= last}
+        title = f"{file} (excerpt)"
+    marks = {m for m in marks if lines[m].strip()}
+    return code("\n".join(lines), title=title, tag=state, hl=sorted(m + 1 for m in marks) or None)
+
+
+def image(path: Path, caption=None, width: str = "70%") -> Raw:
+    """A PNG embedded in the page, e.g. a screenshot of the finished program."""
+    data = base64.b64encode(Path(path).read_bytes()).decode("ascii")
+    cap = f'<p class="cap">{T(caption)}</p>' if caption else ""
+    return Raw(f'<div class="keep"><img src="data:image/png;base64,{data}" '
+               f'style="display:block;margin:2mm auto;width:{width}">{cap}</div>')
 
 
 def console(text, title: str = "출력") -> Raw:
