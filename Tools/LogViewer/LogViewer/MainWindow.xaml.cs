@@ -26,7 +26,9 @@ public partial class MainWindow : Window
     private string? _lastSet;           // Name of the filter set applied last, to tell apart sets with the same rules
 
     private LogTail? _tail;             // Currently open file
-    private string? _folder;            // Currently open folder
+    private List<string> _folders = [];         // Currently open folders. Replaced, never changed, because scans read it in the background
+    private List<string> _failedFolders = [];   // Those that could not be read the last time
+    private CancellationTokenSource _scan = new();      // Cancelled when other folders are opened
     private List<LogFile> _files = [];
     private bool _reading, _scanning, _showingFiles, _showingProfiles;
     private int _failures;
@@ -88,12 +90,16 @@ public partial class MainWindow : Window
         });
 
         WrapBox.IsChecked = settings.WrapLines;
+        SubfoldersBox.IsChecked = settings.SearchSubfolders;
         TopBox.IsChecked = Topmost = settings.AlwaysOnTop;
         BuildLevelButtons();
         ShowProfiles();
 
         FolderButton.Click += (_, _) => PickFolder();
         WelcomeFolderButton.Click += (_, _) => PickFolder();
+        FoldersButton.Click += (_, _) => ShowFolderMenu();
+        SubfoldersBox.Checked += (_, _) => { _settings.SearchSubfolders = true; UseFolders(_folders); };
+        SubfoldersBox.Unchecked += (_, _) => { _settings.SearchSubfolders = false; UseFolders(_folders); };
         FileButton.Click += (_, _) => PickFile();
         WelcomeFileButton.Click += (_, _) => PickFile();
         ProfileBox.SelectionChanged += (_, _) => OnProfileChosen();
@@ -148,12 +154,12 @@ public partial class MainWindow : Window
         {
             if (e.Data.GetData(DataFormats.FileDrop) is not string[] { Length: > 0 } paths) return;
             e.Handled = true;
-            Open(paths[0]);
+            Open(paths);
         };
         PreviewKeyDown += OnShortcut;
 
         _readTimer.Tick += async (_, _) => await ReadAsync();
-        _scanTimer.Tick += async (_, _) => await ScanFolderAsync(first: false);
+        _scanTimer.Tick += async (_, _) => await ScanFoldersAsync(ScanReason.Timer);
         _searchTimer.Tick += (_, _) => { _searchTimer.Stop(); RefreshFilter(); };
         _messageTimer.Tick += (_, _) => { _messageTimer.Stop(); MessageText.Text = ""; };
         _readTimer.Start();
@@ -173,11 +179,12 @@ public partial class MainWindow : Window
 
     // ───────── Open ─────────
 
-    /// <summary>Opens the given path, or reopens the last folder if there is none.</summary>
+    /// <summary>Opens the given path, or reopens the last folders if there is none.</summary>
     public void OpenAtStart(string? path)
     {
         if (path is not null) Open(path);
-        else if (Directory.Exists(_settings.LastFolder)) OpenFolder(_settings.LastFolder);
+        // One that is missing, such as an unplugged drive, stays in the list and is read when it comes back.
+        else if (_settings.LastFolders.Exists(Directory.Exists)) OpenFolders(_settings.LastFolders);
     }
 
     /// <summary>Opens a file that a second copy of the program was started with, and comes to the front.</summary>
@@ -188,42 +195,84 @@ public partial class MainWindow : Window
         Activate();
     }
 
-    private void Open(string path)
+    /// <summary>Opens a file or folders. Of several paths, the first one decides which.</summary>
+    private void Open(params string[] paths)
     {
         ChooseAutomatically();
-        if (Directory.Exists(path)) { OpenFolder(path); return; }
-        CloseFolder();
-        OpenFile(System.IO.Path.GetFullPath(path));
+        if (Directory.Exists(paths[0])) { OpenFolders(paths.Where(Directory.Exists)); return; }
+        CloseFolders();
+        OpenFile(System.IO.Path.GetFullPath(paths[0]));
     }
+
+    private string StartFolder => (_folders.Count > 0 ? _folders : _settings.LastFolders).Find(Directory.Exists) ?? "";
 
     private void PickFolder()
     {
-        var dialog = new OpenFolderDialog { Title = "로그가 쌓이는 폴더", InitialDirectory = _folder ?? _settings.LastFolder ?? "" };
-        if (dialog.ShowDialog(this) == true) Open(dialog.FolderName);
+        if (AskFolders("로그가 쌓이는 폴더 (여러 개 선택 가능)") is { Length: > 0 } folders) Open(folders);
+    }
+
+    private string[]? AskFolders(string title)
+    {
+        var dialog = new OpenFolderDialog { Title = title, InitialDirectory = StartFolder, Multiselect = true };
+        return dialog.ShowDialog(this) == true ? dialog.FolderNames : null;
     }
 
     private void PickFile()
     {
-        var dialog = new OpenFileDialog { Title = "로그 파일", Filter = "로그 (*.log;*.txt)|*.log;*.txt|모든 파일|*.*", InitialDirectory = _folder ?? _settings.LastFolder ?? "" };
+        var dialog = new OpenFileDialog { Title = "로그 파일", Filter = "로그 (*.log;*.txt)|*.log;*.txt|모든 파일|*.*", InitialDirectory = StartFolder };
         if (dialog.ShowDialog(this) == true) Open(dialog.FileName);
     }
 
-    private async void OpenFolder(string folder)
+    /// <summary>Lets the user add folders to the list and take them out again.</summary>
+    private void ShowFolderMenu()
     {
-        _folder = folder;
+        var menu = new ContextMenu { PlacementTarget = FoldersButton, Placement = PlacementMode.Bottom };
+        Add("폴더 추가…", "", () => { if (AskFolders("목록에 추가할 폴더 (여러 개 선택 가능)") is { } added) UseFolders(_folders.Concat(added)); });
+        menu.Items.Add(new Separator());
+        foreach (string folder in _folders)
+        {
+            Add((_folders.Count > 1 ? "빼기: " : "") + folder, _failedFolders.Contains(folder) ? "읽을 수 없음" : "", () => UseFolders(_folders.Where(other => other != folder)));
+            if (_folders.Count == 1) ((MenuItem)menu.Items[^1]!).IsEnabled = false;
+        }
+        menu.IsOpen = true;
+
+        void Add(string text, string note, Action action)
+        {
+            var item = new MenuItem { Header = new TextBlock { Text = text }, InputGestureText = note };      // Literal text, so that '_' does not become an access key
+            item.Click += (_, _) => action();
+            menu.Items.Add(item);
+        }
+    }
+
+    private void OpenFolders(IEnumerable<string> folders) => StartScan(folders, ScanReason.Opened);
+
+    /// <summary>Changes which folders are listed. The open file stays open if it is still in the list.</summary>
+    private void UseFolders(IEnumerable<string> folders) => StartScan(folders, ScanReason.Changed);
+
+    private async void StartScan(IEnumerable<string> folders, ScanReason reason)
+    {
+        _folders = [.. folders.Select(folder => System.IO.Path.TrimEndingDirectorySeparator(System.IO.Path.GetFullPath(folder))).Distinct(StringComparer.OrdinalIgnoreCase)];
+        _failedFolders = [];
         _files = [];
-        _settings.LastFolder = folder;
+        _settings.LastFolders = _folders;
         _settings.Save();
         FolderPanel.Visibility = Visibility.Visible;
         WelcomePanel.Visibility = Visibility.Collapsed;
-        FolderPanel.ToolTip = folder;
+        FoldersButton.Content = $"폴더 {_folders.Count}개 ▾";
+        FoldersButton.ToolTip = string.Join('\n', _folders.Prepend("폴더를 추가하거나 빼요"));
+        _scan.Cancel();
+        _scan = new CancellationTokenSource();
+        _scanning = true;                   // Before ShowFiles, which then says that the search is running
+        ShowFiles();
         _scanTimer.Start();
-        await ScanFolderAsync(first: true);
+        await ScanFoldersAsync(reason);
     }
 
-    private void CloseFolder()
+    private void CloseFolders()
     {
-        _folder = null;
+        _scan.Cancel();
+        _scanning = false;
+        _folders = [];
         _files = [];
         _scanTimer.Stop();
         FolderPanel.Visibility = Visibility.Collapsed;
@@ -289,36 +338,52 @@ public partial class MainWindow : Window
         if (Following) Editor.ScrollToEnd();
     }
 
-    private async Task ScanFolderAsync(bool first)
+    private enum ScanReason { Opened, Changed, Timer }
+
+    private async Task ScanFoldersAsync(ScanReason reason)
     {
-        if (_folder is not { } folder || (_scanning && !first)) return;
+        if (_folders.Count == 0 || (_scanning && reason == ScanReason.Timer)) return;
         _scanning = true;
+        CancellationTokenSource scan = _scan;
         try
         {
-            List<LogFile> found = await Task.Run(() => LogFolder.List(folder));
-            if (folder != _folder) return;
+            var (folders, subfolders, last) = (_folders, _settings.SearchSubfolders, _files);
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            LogScan found = await Task.Run(() => LogFolder.Scan(folders, subfolders, last, scan.Token));
+            if (scan != _scan || scan.IsCancellationRequested) return;
+            // A large tree is searched less often, so that it does not keep the disk busy.
+            _scanTimer.Interval = TimeSpan.FromSeconds(Math.Clamp(watch.Elapsed.TotalSeconds * 10, 2, 30));
 
-            var known = _files.Select(f => f.FullName).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            // Files copied or renamed into the folder are not a new run of the game.
-            LogFile? newest = LogFolder.Latest(found) is { } last && (first || !last.IsBackup) ? last : null;
-            bool newer = first || !found.Exists(f => f != newest && f.Time >= newest?.Time);
-            LogFile? fresh = newest is not null && newer && !known.Contains(newest.FullName) ? newest : null;
-            bool changed = first || !found.SequenceEqual(_files);
-            _files = found;
+            if (found.Failed.Except(_failedFolders).FirstOrDefault() is { } failed) Say("폴더를 읽을 수 없어요: " + failed);
+            _failedFolders = found.Failed;
+            LogFile? fresh = reason switch
+            {
+                ScanReason.Timer => NewestBox.IsChecked == true ? LogFolder.Started(last, found.Files) : null,
+                ScanReason.Changed when found.Files.Exists(IsOpen) => null,
+                _ => LogFolder.Latest(found.Files),
+            };
+            bool changed = reason != ScanReason.Timer || !found.Files.SequenceEqual(last);
+            _files = found.Files;
+            _scanning = false;
             if (changed) ShowFiles();
-            if (fresh is null || (!first && NewestBox.IsChecked != true)) return;
+            if (fresh is null) return;
             OpenFile(fresh.FullName);
-            if (!first) Say("새 로그 파일을 열었어요");
+            if (reason == ScanReason.Timer) Say("새 로그 파일을 열었어요");
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Say("폴더를 읽을 수 없어요: " + e.Message); }
-        finally { _scanning = false; }
+        catch (OperationCanceledException) { }
+        finally { if (scan == _scan) _scanning = false; }       // Otherwise a newer scan is running
     }
+
+    private bool IsOpen(LogFile file) => string.Equals(file.FullName, _tail?.Path, StringComparison.OrdinalIgnoreCase);
 
     private void ShowFiles()
     {
         _showingFiles = true;
         FileList.ItemsSource = _files;
-        FileList.SelectedItem = _files.Find(f => string.Equals(f.FullName, _tail?.Path, StringComparison.OrdinalIgnoreCase));
+        FileList.SelectedItem = _files.Find(IsOpen);
+        NoFileText.Text = _scanning ? "로그 파일을 찾는 중이에요…"
+            : _failedFolders.Count > 0 ? "폴더를 읽을 수 없어요."
+            : _settings.SearchSubfolders ? "이 폴더와 하위 폴더에는 .log 파일이 없어요." : "이 폴더에는 .log 파일이 없어요.";
         NoFileText.Visibility = _files.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         _showingFiles = false;
     }
@@ -999,8 +1064,7 @@ public partial class MainWindow : Window
         string selected = SelectedLogText();
         Add(selected == "" ? "이 줄 복사" : "복사", () => Copy(selected == "" ? _store.Lines[line].Text : selected));
 
-        string location = Enumerable.Range(entry.FirstLine, entry.LastLine - entry.FirstLine + 1)
-            .Select(i => _store.Lines[i].Location).LastOrDefault(text => text != "") ?? "";
+        string location = _store.LocationOf(entry);
         if (location != "") Add($"위치 복사: {location}", () => Copy(location));
         if (SourceOfRow(row) is { } source) Add($"코드로 이동 ({SourceText(source)})", () => JumpToCode(row), "F12");
         Add(selected == "" ? "보이는 줄 모두 AI용으로 복사" : "AI용으로 복사", CopyForAi, "Ctrl+Shift+C");

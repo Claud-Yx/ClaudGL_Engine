@@ -65,7 +65,7 @@ public static partial class LogSummary
         ParsedLine line = store.Lines[index];
         string time = CompactLog.TimeOf(format, line);
         return $"{index + 1} {(time == "" ? "" : time + " ")}{CompactLog.Origin(format, line)}{CompactLog.Cut(CompactLog.Message(line), Width)}"
-            + (line.MessageLength > 0 && line.Location != "" ? $" ({line.Location})" : "");
+            + (line.MessageLength > 0 && store.LocationOf(store.EntryOf(index)) is { Length: > 0 } location ? $" ({location})" : "");
     }
 
     private static void WriteTimes(StringBuilder text, LogStore store, LogFormat format, out string gaps)

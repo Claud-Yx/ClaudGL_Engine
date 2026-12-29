@@ -762,3 +762,159 @@ public sealed class ShellRegistrationTests
     [InlineData(@"D:\Tools\cabin\publish\LogViewer.exe", false)]
     public void KnowsBuildFolders(string path, bool expected) => Assert.Equal(expected, ShellRegistration.IsBuildFolder(path));
 }
+
+/// <summary>The log as the engine writes it since 2026-12-29: no padding after the level, and messages with line breaks.</summary>
+public sealed class MultiLineTests
+{
+    private readonly LogFormat _format = new(LogProfile.BuiltIn("ClaudGL")!);
+    private readonly LogStore _store = new();
+
+    private void Read(params string[] lines) => _store.Append(new TailUpdate(true, [.. lines.Select(line => _format.Parse(line))], null));
+
+    [Fact]
+    public void ReadsMessageWithLineBreaks()
+    {
+        Read("[2026-12-29 11:16:37.883] [Info] LogLogger: Log file is successfully opened. \r",
+             "\tpath: C:\\Engine\\Client\\ClaudGL_2026-12-29_11-16-37.882.log (Logger.cpp:59)\r",
+             "[2026-12-29 11:16:37.920] [Info] LogGLFW: GLFW init succeeded (EngineCore.cpp:44)\r");
+        Assert.Equal(["LogLogger", "LogGLFW"], _store.Entries.Select(entry => entry.Category));
+        Assert.Equal(["Logger.cpp:59", "EngineCore.cpp:44"], _store.Entries.Select(_store.LocationOf));
+        Assert.Equal(("Logger.cpp", 59), _format.SourceOf(_store.Lines[1]));
+        Assert.Equal("\tpath: C:\\Engine\\Client\\ClaudGL_2026-12-29_11-16-37.882.log", new LogDisplay(Location: false).TextOf(_store.Lines[1]));
+    }
+
+    [Theory]
+    [InlineData("  a", "  a (x.cpp:9)", true)]              // Only the source position differs, as for messages of one line
+    [InlineData("  a", "  b (x.cpp:1)", false)]
+    [InlineData("  b", "  a (x.cpp:1)", false)]
+    public void FoldsMessagesWithLineBreaks(string middle, string last, bool folds)
+    {
+        Read("[12:00:00.000] [Info] LogA: list", "  a", "  a (x.cpp:1)",
+             "[12:00:01.000] [Info] LogA: list", middle, last);
+        var view = new LogView { Fold = true };
+        view.Update(_store, new LogFilter(), 0);
+        Assert.Equal(folds ? 3 : 6, view.Rows.Count);
+    }
+}
+
+public sealed class FolderTests : IDisposable
+{
+    private readonly string _root = Directory.CreateTempSubdirectory("LogViewerTests").FullName;
+
+    public void Dispose() => Directory.Delete(_root, recursive: true);
+
+    private string At(string path) => Path.Combine([_root, .. path.Split('/')]);
+
+    private string Add(string path, int minutes = 0)
+    {
+        string full = At(path);
+        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+        File.WriteAllText(full, "x");
+        File.SetLastWriteTimeUtc(full, new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddMinutes(minutes));
+        return full;
+    }
+
+    private static string Local(string path) => path.Replace('/', Path.DirectorySeparatorChar);
+
+    [Fact]
+    public void SearchesSubfoldersOnlyIfAsked()
+    {
+        string top = Add("a.log", 1), deep = Add("Game/Saved/Logs/B.LOG", 2);
+        Add("Game/notes.txt");
+        Assert.Equal([top], LogFolder.Scan([_root], false).Files.Select(file => file.FullName));
+
+        List<LogFile> files = LogFolder.Scan([_root], true).Files;
+        Assert.Equal([deep, top], files.Select(file => file.FullName));
+        Assert.Equal([Local("Game/Saved/Logs"), ""], files.Select(file => file.Place));
+    }
+
+    [Fact]
+    public void SkipsToolFoldersAndBuildLogs()
+    {
+        foreach (string folder in new[] { ".git", "obj", "Intermediate" }) Add($"{folder}/a.log");
+        string build = Add("Build/x64/Client.log");
+        Add("Build/x64/Client.tlog/CL.log");
+        string game = Add("x64/Debug/game.log");
+        Assert.Equal([game], LogFolder.Scan([_root], true).Files.Select(file => file.FullName));
+        Assert.Equal([build], LogFolder.Scan([At("Build/x64")], true).Files.Select(file => file.FullName));     // Chosen by the user
+    }
+
+    [Fact]
+    public void JoinsFolders()
+    {
+        string a = Add("GameA/Logs/a.log", 1), b = Add("GameB/Logs/b.log", 2), inner = Add("GameB/Logs/Old/c.log", 3);
+        LogScan scan = LogFolder.Scan([At("GameA/Logs"), At("GameB/Logs"), At("GameB/Logs/Old")], true);
+        Assert.Equal([inner, b, a], scan.Files.Select(file => file.FullName));                                  // Each file once
+        Assert.Equal([Local("GameB/Logs"), Local("GameA/Logs")], scan.Files.Skip(1).Select(file => file.Place));
+        Assert.Empty(scan.Failed);
+    }
+
+    [Fact]
+    public void ShortNamesDiffer()
+    {
+        Assert.Equal(["Client", "Logs"], LogFolder.ShortNames([At("Client"), At("Logs")]));
+        Assert.Equal([Local("A/Logs"), Local("B/Logs")], LogFolder.ShortNames([At("A/Logs"), At("B/Logs")]));
+        Assert.Equal(2, LogFolder.ShortNames([At("Logs"), At("Logs/Logs")]).Distinct().Count());
+        Assert.Empty(LogFolder.ShortNames([]));
+    }
+
+    [Fact]
+    public void KeepsFilesOfUnreadableFolder()
+    {
+        string a = Add("A/a.log", 1), b = Add("B/b.log", 2);
+        string[] folders = [At("A"), At("B")];
+        List<LogFile> before = LogFolder.Scan(folders, false).Files;
+        Directory.Move(At("B"), At("Gone"));
+        LogScan scan = LogFolder.Scan(folders, false, before);
+        Assert.Equal([At("B")], scan.Failed);
+        Assert.Equal([b, a], scan.Files.Select(file => file.FullName));
+        Directory.Move(At("Gone"), At("B"));
+        Assert.Null(LogFolder.Started(scan.Files, LogFolder.Scan(folders, false, scan.Files).Files));
+    }
+
+    [Fact]
+    public void FindsStartedLogs()
+    {
+        List<LogFile> Scan() => LogFolder.Scan([_root], true).Files;
+        LogFile? Next(ref List<LogFile> before)
+        {
+            List<LogFile> now = Scan();
+            LogFile? started = LogFolder.Started(before, now);
+            before = now;
+            return started;
+        }
+
+        Add("A/a.log", 10);
+        Add("B/b.log", 50);                                                         // Still being written by another program
+        List<LogFile> list = Scan();
+        Assert.Null(Next(ref list));
+        string run = Add("A/a2.log", 20);
+        Assert.Equal(run, Next(ref list)?.FullName);
+        string stamped = Add("A/a_11-16-37.882.log", 21);
+        Assert.Equal(stamped, Next(ref list)?.FullName);
+        Add("A/copied.log", 5);
+        Assert.Null(Next(ref list));
+        Add("A/a-backup-2030.log", 60);
+        Assert.Null(Next(ref list));
+        Add("New/old.log", 30);
+        Assert.Null(Next(ref list));
+        string first = Add("New2/run.log", 70);
+        Assert.Equal(first, Next(ref list)?.FullName);
+    }
+
+    [Fact]
+    public void StopsWhenCancelled() =>
+        Assert.Throws<OperationCanceledException>(() => LogFolder.Scan([_root], true, null, new CancellationToken(true)));
+
+    [Fact]
+    public void ReadsOldSettings()
+    {
+        Settings settings = Settings.FromJson("""{ "LastFolder": "C:\\Logs", "FontSize": 16 }""");
+        Assert.Equal(["C:\\Logs"], settings.LastFolders);
+        Assert.Null(settings.LastFolder);
+        Assert.Equal(16, settings.FontSize);
+        Assert.False(settings.SearchSubfolders);
+        Assert.Equal(["a", "b"], Settings.FromJson("""{ "LastFolders": ["a", "b"], "LastFolder": "c" }""").LastFolders);
+        Assert.Empty(Settings.FromJson("""{ "LastFolders": null }""").LastFolders);
+    }
+}

@@ -51,7 +51,7 @@ public sealed class DigestTests : IDisposable
             levels: Info 4, Warning 2, Error 2, Fatal 1
             categories (3): Core 5, Net 2, Render 2
             errors: 3 entries in 2 groups:
-              7 00:00:12.000 Error Render: shader failed
+              7 00:00:12.000 Error Render: shader failed (shader.cpp:9)
               10 00:00:13.000 Fatal Core: 종료 (main.cpp:99)
             repeated warnings and errors (numbers ignored):
               ×2 lines 2..3 Warning Net: ping 120 ms

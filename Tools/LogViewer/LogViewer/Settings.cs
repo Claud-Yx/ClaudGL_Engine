@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace LogViewer;
 
@@ -41,12 +42,30 @@ public sealed class Settings
     /// <summary>Only used by the custom choice.</summary>
     public string EditorArguments { get; set; } = "{file}";
 
+    /// <summary>The folders whose logs are listed, opened again at the next start.</summary>
+    public List<string> LastFolders { get; set; } = [];
+
+    /// <summary>Whether the logs of all folders below them are listed too.</summary>
+    public bool SearchSubfolders { get; set; }
+
+    /// <summary>From versions that could open only one folder. Null once it has moved to LastFolders.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? LastFolder { get; set; }
 
     public static Settings Load()
     {
-        try { return JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) ?? new Settings(); }
+        try { return FromJson(File.ReadAllText(FilePath)); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return new Settings(); }
+    }
+
+    /// <exception cref="JsonException">If the text is not valid.</exception>
+    public static Settings FromJson(string json)
+    {
+        Settings settings = JsonSerializer.Deserialize<Settings>(json) ?? new Settings();
+        settings.LastFolders ??= [];
+        if (settings.LastFolders.Count == 0 && settings.LastFolder is { } folder) settings.LastFolders.Add(folder);
+        settings.LastFolder = null;
+        return settings;
     }
 
     /// <summary>Failures are ignored, because the viewer must stay usable even if saving fails.</summary>

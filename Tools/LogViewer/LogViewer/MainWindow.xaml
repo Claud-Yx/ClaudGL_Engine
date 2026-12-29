@@ -67,17 +67,23 @@
             <!-- Files and categories -->
             <DockPanel Margin="8,4,2,8">
                 <DockPanel x:Name="FolderPanel" DockPanel.Dock="Top" MaxHeight="300" Visibility="Collapsed" Margin="0,0,0,14">
-                    <TextBlock DockPanel.Dock="Top" Text="로그 파일" FontWeight="SemiBold" Margin="6,0,0,6" />
+                    <DockPanel DockPanel.Dock="Top" Margin="6,0,4,6">
+                        <Button x:Name="FoldersButton" DockPanel.Dock="Right" Padding="7,1" FontSize="12"
+                                Style="{StaticResource FlatButton}" Margin="0" />
+                        <TextBlock Text="로그 파일" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <CheckBox x:Name="SubfoldersBox" MinWidth="0" DockPanel.Dock="Top" Content="하위 폴더 포함" Margin="6,0,0,0"
+                              ToolTip="고른 폴더 아래의 모든 폴더에서 .log 파일을 찾아요. .git, obj, Intermediate 같은 폴더와 빌드 로그는 건너뛰어요" />
                     <CheckBox x:Name="NewestBox" MinWidth="0" DockPanel.Dock="Top" Content="새 파일이 생기면 열기" IsChecked="True" Margin="6,0,0,4" />
-                    <TextBlock x:Name="NoFileText" DockPanel.Dock="Top" Text="이 폴더에는 .log 파일이 없어요." TextWrapping="Wrap"
+                    <TextBlock x:Name="NoFileText" DockPanel.Dock="Top" TextWrapping="Wrap"
                                Foreground="{StaticResource DimBrush}" Margin="6,2" Visibility="Collapsed" />
                     <ListBox x:Name="FileList" ItemContainerStyle="{StaticResource FlatListItem}" Background="Transparent" BorderThickness="0"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemTemplate>
                             <DataTemplate DataType="{x:Type local:LogFile}">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" FontSize="12.5" />
-                                    <TextBlock Text="{Binding Detail}" Foreground="{StaticResource DimBrush}" FontSize="11.5" />
+                                <StackPanel Background="Transparent" ToolTip="{Binding FullName}">
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontSize="12.5" />
+                                    <TextBlock Text="{Binding Detail}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource DimBrush}" FontSize="11.5" />
                                 </StackPanel>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
@@ -117,7 +123,7 @@
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="440">
                             <TextBlock Text="로그를 열어 주세요" FontSize="22" FontWeight="SemiBold" TextAlignment="Center" />
                             <TextBlock TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource DimBrush}" Margin="0,12,0,18"
-                                       Text="로그가 쌓이는 폴더를 열면 가장 최근 파일을 보여 주고, 게임을 다시 실행하면 새 파일로 넘어가요. 파일을 이 창에 끌어다 놓아도 돼요." />
+                                       Text="로그가 쌓이는 폴더를 열면 가장 최근 파일을 보여 주고, 게임을 다시 실행하면 새 파일로 넘어가요. 폴더는 여러 개를 골라도 돼요. 파일이나 폴더를 이 창에 끌어다 놓아도 돼요." />
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                 <Button x:Name="WelcomeFolderButton" Content="폴더 열기" Style="{StaticResource FlatButton}" />
                                 <Button x:Name="WelcomeFileButton" Content="파일 열기" Style="{StaticResource FlatButton}" Margin="0" />

@@ -62,9 +62,18 @@ public sealed class LogStore
         if (!first.Message.SequenceEqual(second.Message)) return false;
         // Without a message there is no telling what the rest of the line means.
         if (first.MessageLength == 0 && LogDisplay.WithoutTime(first) != LogDisplay.WithoutTime(second)) return false;
-        for (int i = 1; i <= more; i++)
+        for (int i = 1; i < more; i++)
             if (Lines[a.FirstLine + i].Text != Lines[b.FirstLine + i].Text) return false;
-        return true;
+        // The source position comes after the whole message, so it is on the last line.
+        return more == 0 || LogDisplay.WithoutLocation(Lines[a.LastLine]) == LogDisplay.WithoutLocation(Lines[b.LastLine]);
+    }
+
+    /// <summary>Source position of an entry, or an empty string. A message of several lines has it on the last one.</summary>
+    public string LocationOf(LogEntry entry)
+    {
+        for (int line = entry.LastLine; line >= entry.FirstLine; line--)
+            if (Lines[line].Location is { Length: > 0 } location) return location;
+        return "";
     }
 
     private void Clear()

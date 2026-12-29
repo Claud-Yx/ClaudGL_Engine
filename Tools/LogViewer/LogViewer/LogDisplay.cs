@@ -5,12 +5,14 @@ namespace LogViewer;
 /// <summary>Which parts of a line are shown. Hidden parts still work as filters, but the search sees only what is shown.</summary>
 public sealed record LogDisplay(bool Date = true, bool Time = true, bool Level = true, bool Category = true, bool Location = true)
 {
-    private static readonly LogDisplay NoTime = new(Date: false, Time: false);
+    private static readonly LogDisplay NoTime = new(Date: false, Time: false), NoLocation = new(Location: false);
 
     private bool ShowsAll => Date && Time && Level && Category && Location;
 
     /// <summary>The line without date and time, for comparing lines whose message is unknown.</summary>
     public static string WithoutTime(in ParsedLine line) => NoTime.TextOf(line);
+
+    public static string WithoutLocation(in ParsedLine line) => NoLocation.TextOf(line);
 
     public string TextOf(in ParsedLine line)
     {
