@@ -141,11 +141,11 @@ lists, with default choices for the lesson's decisions where it has any.
   are written even when the output is not a console, and nothing uses the `Windows` category. The Release
   x64 link input, one of the 1-4 leftovers, was added here)
 - [ ] 1-6 Assert and error policy (handout v4)
-- [ ] 1-7 Files and paths (handout v2, written 2026-11-18. New declarations: `namespace FileSystem` with
+- [ ] 1-7 Files and paths (handout v3, written 2026-11-18, wording made impersonal 2026-12-29. New declarations: `namespace FileSystem` with
   `Init`, `GetAssetRoot`, `GetAssetPath`, `ReadText`, `ReadBinary` in `Engine/Core/FileSystem.h`)
-- [ ] 2-1 OpenGL as a state machine (handout v2, written 2026-11-18. Names in it are examples:
+- [ ] 2-1 OpenGL as a state machine (handout v3, written 2026-11-18, wording made impersonal 2026-12-29. Names in it are examples:
   `cbGLDebugMessage`, a wrap list in `Docs/WrapList.md`)
-- [ ] 2-2 First triangle (handout v1, written 2026-12-27 ahead of time, before the code reached it. GL behaviour is
+- [ ] 2-2 First triangle (handout v2, written 2026-12-27 ahead of time, wording made impersonal 2026-12-29, before the code reached it. GL behaviour is
   stated from the 4.6 core spec and `glad.h`, not checked by a build. Shader sources are string literals; files and
   uniforms stay in 2-4. Ten missions, the last one adds a per-vertex color attribute. Names in it are examples:
   `CompileShader`, `LinkProgram`, `g_triangle_vao`)

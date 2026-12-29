@@ -13,6 +13,9 @@ task list with a way to check each task, plus a default choice for each of the
 eight decisions of 6.3 for when the reader is stuck. Chapters 1 to 12 keep their
 numbers; the eight mission steps keep their numbers and meaning.
 
+Version 3 (2026-12-29): wording only. No phrase speaks to one reader or tells
+one person's story; missions, numbers and code are unchanged.
+
 Run:  python -I src/lesson_1_7.py      (from Docs/Handouts, with the handout venv)
 """
 from __future__ import annotations
@@ -194,8 +197,8 @@ ch1 = chapter(1, "왜 필요한가", [
       "Visual Studio는 따로 정하지 않으면 그 폴더를 작업 디렉터리로 준다 (2.2절). 탐색기는 실행 파일이 있는 폴더를 "
       "준다. 그래서 그림의 위 두 줄은 서로 다른 폴더에서 출발하고, 어느 쪽도 에셋 폴더에 닿지 못한다."),
 
-    h3("1.2", "이미 한 번 겪었다"),
-    keep(h4("네 코드에서 확인할 것"),
+    h3("1.2", "로그 파일에도 있던 문제"),
+    keep(h4("작성한 코드에서 확인할 것"),
     table([28, 32, 40], CHECK_HEADER, [
         ["`GLogger::Init`에 넘기는 파일 이름", "1-5강 6.2절에서 자리를 정한, `GLogger::Init`을 부르는 줄",
          "`\"ClaudGL.log\"`처럼 이름뿐이면 상대 경로다. 로그 파일이 실행하는 방법마다 다른 폴더에 생긴다 (1-5강 5.3절)"],
@@ -216,9 +219,9 @@ ch1 = chapter(1, "왜 필요한가", [
     ], cell_cls=["lab", "", ""], compact=True)),
 
     h3("1.4", "이 자료의 기준"),
-    p("엔진 코드는 1-1 〜 1-6강 자료의 선언을 기준으로 삼고 함수 이름으로 가리킨다. 네 코드의 이름이 다르면 네 것이 "
+    p("엔진 코드는 1-1 〜 1-6강 자료의 선언을 기준으로 삼고 함수 이름으로 가리킨다. 작성한 코드의 이름이 다르면 그 이름이 "
       f"맞다. 줄 번호까지 적은 것은 저장소에 처음부터 있던 파일뿐이다 (`Client/Client.vcxproj`, `Engine/framework.h`, "
-      f"`.gitignore`. {READ_DATE} 기준). 표준 라이브러리와 Windows의 동작은 이 자료를 만든 PC의 {MSVC_VER}"
+      f"`.gitignore`. {READ_DATE} 기준). 표준 라이브러리와 Windows의 동작은 {MSVC_VER}"
       f"(`<filesystem>`, `<fstream>`과 그 소스)와 {SDK_VER}(`libloaderapi.h`, C 런타임 소스 `ucrt/lowio/read.cpp`)에서 "
       "읽었다. 4.2절의 표는 C 런타임을 직접 불러 확인했다. 프로젝트를 빌드해서 확인한 것은 없다."),
 ], lead="지금까지 엔진이 디스크에서 읽은 파일은 없다. Part 2부터는 셰이더와 이미지와 모델을 읽는다. 그 전에 풀 문제가 "
@@ -730,7 +733,7 @@ xcopy "$(SolutionDir)Assets" "$(OutDir)Assets" /E /I /Y /D
 
 namespace FileSystem
 {
-    // RESULT is not a type. Write the shape your error policy gives (the three lines above).
+    // RESULT is not a type. Write the shape the error policy (1-6) gives (the three lines above).
 
     // Finds the asset root once and remembers it. Which way of 6.2? What happens when it is not found?
     /* RESULT */ Init();

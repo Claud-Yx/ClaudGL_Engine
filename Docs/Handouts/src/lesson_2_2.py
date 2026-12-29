@@ -20,6 +20,9 @@ lesson. GL behaviour is stated from the OpenGL 4.6 core specification and the
 declarations in glad.h; nothing here was checked by building the project.
 Driver messages are marked as examples.
 
+Version 2 (2026-12-29): wording only. No phrase speaks to one reader or tells
+one person's story; missions, numbers and code are unchanged.
+
 Run:  python -I src/lesson_2_2.py      (from Docs/Handouts, with the handout venv)
 """
 from __future__ import annotations
@@ -55,7 +58,7 @@ COVER = cover(
     [
         ("목표 결과물", "창 가운데에 삼각형 하나가 그려진다. 마지막에는 꼭짓점마다 색이 달라 안쪽에서 섞인다"),
         ("핵심 개념", "파이프라인 · NDC · VBO · 정점 속성 · VAO · 셰이더 컴파일과 링크 · 드로우 콜 · 뷰포트 변환"),
-        ("선수 지식", "1-1 〜 1-6강과 2-1강을 끝낸 네 코드. 특히 2-1강 3 〜 4장과 디버그 콜백. 1-7강은 필요 없다"),
+        ("선수 지식", "1-1 〜 1-6강과 2-1강을 끝낸 상태의 코드. 특히 2-1강 3 〜 4장과 디버그 콜백. 1-7강은 필요 없다"),
         ("예상 시간", f"읽기 2시간 + 구현 3시간 (계획서 기준 {ME['hours']}시간)"),
         ("건드릴 파일", "`Client/main.cpp`. 엔진 쪽 파일은 고치지 않는다"),
         ("코드 기준", f"엔진 코드는 함수 이름으로 가리킨다. `include/glad/glad.h`의 줄 번호는 {READ_DATE}의 파일 기준이다"),
@@ -343,8 +346,8 @@ ch1 = chapter(1, "왜 필요한가", [
       "것은 객체마다 안에 무엇이 들어가는가다. `gl*` 호출은 스무 개쯤 된다. 하나가 틀려도 화면은 똑같이 "
       "배경색이므로, 2-1강에서 만든 디버그 콜백이 여기서 처음으로 제 몫을 한다."),
 
-    keep(h3("1.3", "네 코드에서 확인할 것"),
-    p("미션의 첫 단계에서 아래 자리를 네 코드에서 찾아 적어 둔다. 함수 이름은 앞 강 자료의 이름이다."),
+    keep(h3("1.3", "작성한 코드에서 확인할 것"),
+    p("미션의 첫 단계에서 작성한 코드에서 아래 자리를 찾아 적어 둔다. 함수 이름은 앞 강 자료의 이름이다."),
     table([32, 30, 38], CHECK_HEADER, [
         ["디버그 콜백이 살아 있는가", "`glDebugMessageCallback`을 부르는 줄, 시작할 때의 로그",
          "이 강의 확인은 절반이 “콜백이 조용한가”다. 콜백이 죽어 있으면 조용한 것이 아무 뜻도 없다 (2-1강 9장)"],
@@ -587,7 +590,7 @@ const void* color_offset = reinterpret_cast<const void*>( offsetof( Vertex, colo
         ["`void glDeleteVertexArrays( GLsizei n, const GLuint* arrays )`",
          "VAO를 없앤다. 꽂혀 있던 것이면 슬롯이 0이 된다. 가리키던 버퍼는 지워지지 않는다", "`glad.h:2397`"],
     ], cell_cls=["lab", "", "c"], compact=True),
-    p("받고, 꽂고, 고치고, 지우는 차례는 2-1강 4.2절의 버퍼와 같다. 2-1강 미션 3에서 이미 한 번 해 보았다. "
+    p("받고, 꽂고, 고치고, 지우는 차례는 2-1강 4.2절의 버퍼와 같다. 2-1강 미션 3에서 같은 차례를 다뤘다. "
       "꽂혀 있는 VAO의 이름은 `glGetIntegerv`에 `GL_VERTEX_ARRAY_BINDING`을 주어 읽는다(`include/glad/glad.h:812`).")),
     keep(table([50, 50], ["VAO에 기록되는 것", "VAO에 기록되지 않는 것"], [
         ["속성마다: 켜졌는가", "`GL_ARRAY_BUFFER` 슬롯에 지금 무엇이 꽂혀 있는가"],
@@ -800,7 +803,7 @@ const char* source = R"(#version 460 core
 // vertex shader: new declarations            // fragment shader: new declaration
 layout (location = 1) in vec3 aColor;         in vec3 vColor;       // same name, same type as the out
 out vec3 vColor;
-""", lang="glsl", title="declarations only; what each main() does with them is yours to write", tag="syntax"),
+""", lang="glsl", title="declarations only; what each main() does with them is left as an exercise", tag="syntax"),
     table([40, 60], ["이렇게 쓰면", "일어나는 일"], [
         ["두 변수의 이름이 다르다", "링크 오류. 뒤 단계가 받아 쓰는 값을 앞 단계가 내보내지 않았다 (5.4절의 표)"],
         ["이름은 같고 타입이 다르다", "링크 오류"],
@@ -997,8 +1000,8 @@ def steps_two_pages(items: list, on_first: int) -> Raw:
 
 ch8 = chapter(8, "구현 미션", [
     steps_two_pages([
-        ("네 코드를 읽고, 결정을 적는다",
-         "할 일은 둘이다. (가) 1.3절 표의 다섯 줄마다 “볼 자리”를 네 코드에서 찾아 실제 파일과 줄을 적는다. "
+        ("작성한 코드를 읽고, 결정을 적는다",
+         "할 일은 둘이다. (가) 1.3절 표의 다섯 줄마다 작성한 코드에서 “볼 자리”를 찾아 실제 파일과 줄을 적는다. "
          "(나) 7.2절의 일곱 가지를 하나씩 고르고 이유를 한 줄씩 적는다. **통과:** 실행하면 시작할 때의 로그에 디버그 "
          "컨텍스트가 “맞다”로 찍히고, 일곱 결정이 글로 적혀 있다.",
          ["2-1강을 끝낸 뒤 콜백을 건드린 적이 있다면 `glDebugMessageInsert`로 한 줄을 넣어 살아 있는지 본다 (2-1강 6.5절)."]),
@@ -1213,8 +1216,8 @@ ch14 = chapter(14, "할 일 목록", [
     ], cell_cls=["lab", ""], compact=True)),
 
     h3("14.2", "미션별 할 일"),
-    todo("미션 1 — 네 코드를 읽고, 결정을 적는다", [
-        ["1", "1.3절 표의 다섯 줄마다 네 코드에서 그 자리를 찾아 파일과 줄 번호를 적는다", "빈 칸이 없다"],
+    todo("미션 1 — 작성한 코드를 읽고, 결정을 적는다", [
+        ["1", "1.3절 표의 다섯 줄마다 작성한 코드에서 그 자리를 찾아 파일과 줄 번호를 적는다", "빈 칸이 없다"],
         ["2", "실행해서 디버그 콜백이 살아 있는지 본다", "시작할 때의 로그에 디버그 컨텍스트가 “맞다”로 찍힌다"],
         ["3", "7.2절의 일곱 가지를 하나씩 고르고 이유를 한 줄씩 적는다. 막히면 14.1절의 것을 쓴다", "일곱 줄이 적혀 있다"],
     ]),

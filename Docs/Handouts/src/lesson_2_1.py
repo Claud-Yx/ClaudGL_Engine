@@ -17,6 +17,9 @@ for each of the six decisions of 7.2 for when the reader is stuck. Chapters 1 to
 13 keep their numbers; the eight mission steps keep their numbers and meaning.
 The task list says what, never how, and does not point at wrapper classes.
 
+Version 3 (2026-12-29): wording only. No phrase speaks to one reader or tells
+one person's story; missions, numbers and code are unchanged.
+
 Run:  python -I src/lesson_2_1.py      (from Docs/Handouts, with the handout venv)
 """
 from __future__ import annotations
@@ -49,7 +52,7 @@ COVER = cover(
     [
         ("목표 결과물", "GL이 내는 오류와 경고가 시각과 레벨이 붙은 로그로 콘솔과 파일에 찍힌다. 시작할 때 드라이버 정보가 남는다"),
         ("핵심 개념", "컨텍스트와 상태 · 객체와 이름 · 바인드 · 오류 깃발 · 디버그 컨텍스트 · 디버그 콜백"),
-        ("선수 지식", "1-1 〜 1-6강을 끝낸 네 코드. 특히 1-3강 4장(C 콜백)과 1-5강(Logger). 1-7강은 필요 없다"),
+        ("선수 지식", "1-1 〜 1-6강을 끝낸 상태의 코드. 특히 1-3강 4장(C 콜백)과 1-5강(Logger). 1-7강은 필요 없다"),
         ("예상 시간", f"읽기 1시간 + 구현 2시간 (계획서 기준 {ME['hours']}시간)"),
         ("건드릴 파일", "`Client/main.cpp`, `Engine/Core/EngineCore.h`·`.cpp`. 콜백을 둘 파일은 7.2절에서 정한다"),
         ("코드 기준", f"엔진 코드는 함수 이름으로 가리킨다. `include/`의 헤더 줄 번호는 {READ_DATE}의 파일 기준이다"),
@@ -194,7 +197,7 @@ FIG_SYNC.text(185, 173, "아래로 내려가면 틀린 호출에 닿는다", kin
 FIG_SYNC.arrow((352, 48), (386, 48), kind="accent")
 _frame(FIG_SYNC, 390, 28, 250, 40, "cbGLDebugMessage( … )", "콜백 · 중단점이 선 곳", kind="accent")
 _frame(FIG_SYNC, 390, 73, 250, 40, "그래픽 드라이버의 함수들", "드라이버가 만든 스레드일 수 있다", kind="soft", mono=False)
-_frame(FIG_SYNC, 390, 118, 250, 40, "?", "내 코드의 칸이 없을 수 있다", kind="ghost")
+_frame(FIG_SYNC, 390, 118, 250, 40, "?", "작성한 코드의 칸이 없을 수 있다", kind="ghost")
 FIG_SYNC.text(515, 173, "언제, 어느 스레드에서 불릴지 약속이 없다", kind="s", size=9.5)
 
 # --------------------------------------------------------------------------
@@ -232,8 +235,8 @@ ch1 = chapter(1, "왜 필요한가", [
     p("앞의 것을 듣는 통로를 여는 일이 이 강의 결과물이다. 뒤의 것은 어떤 도구도 잡아 주지 않아서, OpenGL이 일하는 "
       "방식을 머릿속에 그릴 수 있어야 찾는다(2 〜 4장). 그래서 이 강이 삼각형보다 먼저 온다."),
 
-    keep(h3("1.3", "네 코드에서 확인할 것"),
-    p("미션의 첫 단계에서 아래 자리를 네 코드에서 찾아 적어 둔다. 함수 이름은 앞 강 자료의 이름이다."),
+    keep(h3("1.3", "작성한 코드에서 확인할 것"),
+    p("미션의 첫 단계에서 작성한 코드에서 아래 자리를 찾아 적어 둔다. 함수 이름은 앞 강 자료의 이름이다."),
     table([32, 30, 38], CHECK_HEADER, [
         ["`gl`로 시작하는 호출이 지금 어디에 몇 개 있는가", "두 폴더에서 `gl[A-Z]`로 검색",
          "이 강의 출발점이다. Part 2 내내 이 목록이 길어진다 (7.4절)"],
@@ -731,7 +734,7 @@ glDebugMessageControl( GL_DEBUG_SOURCE_API, GL_DEBUG_TYPE_OTHER, GL_DONT_CARE, 1
                            "`GL_INVALID_ENUM`"),
                ("`type`, `id`, `severity`", "6.3절의 종류와 심각도, 그리고 직접 정한 번호"),
                ("`length`, `buf`", "문장과 그 글자 수. `length`가 음수이면 `buf`를 0으로 끝나는 문자열로 읽는다")],
-       notes=[("쓰임새", "콜백과 거르기가 맞게 이어졌는지를 드라이버에 기대지 않고 확인한다. 내가 정한 문장이 그대로 "
+       notes=[("쓰임새", "콜백과 거르기가 맞게 이어졌는지를 드라이버에 기대지 않고 확인한다. 직접 정한 문장이 그대로 "
                         "오기 때문이다. 예: 종류 `MARKER`, 번호 7, 문장 `\"level loading starts\"`"),
               ("선언된 곳", "`include/glad/glad.h:3241`")],
        lib="OpenGL 4.3"),
@@ -748,7 +751,7 @@ Engine/
 Client/
 └── main.cpp  #driver info, the temporary experiments, maybe the callback (7.2)
 Docs/
-└── WrapList.md +  #things you wanted to wrap (7.4, the name is an example)
+└── WrapList.md +  #things worth wrapping (7.4, the name is an example)
 """),
     p("콜백이 어느 파일에 들어가는지는 아래 둘째 결정에 달려 있다. 메시지가 지나는 길은 어느 쪽이든 같다. `gl*` 호출, "
       "드라이버, 콜백, `GLogger::Log`, 그리고 콘솔과 파일이다. 끝났을 때의 로그는 10장에 있다."),
@@ -838,8 +841,8 @@ def steps_two_pages(items: list, on_first: int) -> Raw:
 
 ch8 = chapter(8, "구현 미션", [
     steps_two_pages([
-        ("네 코드를 읽고, 드라이버 정보를 로그에 남긴다",
-         "할 일은 둘이다. (가) 1.3절 표의 네 줄마다 “볼 자리”를 네 코드에서 찾아 실제 파일과 줄을 적는다. "
+        ("작성한 코드를 읽고, 드라이버 정보를 로그에 남긴다",
+         "할 일은 둘이다. (가) 1.3절 표의 네 줄마다 작성한 코드에서 “볼 자리”를 찾아 실제 파일과 줄을 적는다. "
          "(나) `Init`이 성공한 뒤에 회사, 장치, GL 버전, 셰이더 언어 버전을 읽어 Info 로그로 남긴다. "
          "**통과:** 실행하면 네 값이 Info 레벨로 콘솔과 로그 파일 양쪽에 찍힌다.",
          ["`glGetString`이 돌려주는 타입은 `std::format`이 문자열로 받는 타입이 아니다 (2.2절 카드의 “돌려주는 값”)."]),
@@ -897,7 +900,7 @@ ch9 = chapter(9, "흔한 함정", [
          "프레임 첫머리에서 `GL_SCISSOR_TEST`를 `glIsEnabled`로 읽어 찍어 본다"],
         ["틀리지 않은 호출 뒤에서 `glGetError`가 오류를 준다", "앞에서 난 오류를 아무도 읽지 않아 깃발이 남아 있었다",
          "5.2절의 그림. 의심하는 호출 바로 앞에서 깃발을 한 번 비운다"],
-        ["콜백에 중단점이 걸렸는데 호출 스택에 내 코드가 없다", "동기 출력이 꺼져 있다",
+        ["콜백에 중단점이 걸렸는데 호출 스택에 작성한 코드가 없다", "동기 출력이 꺼져 있다",
          "`GL_DEBUG_OUTPUT_SYNCHRONOUS`를 `glIsEnabled`로 읽는다"],
         ["같은 알림이 프레임마다 찍힌다", "프레임마다 나는 메시지를 평소에 보이는 레벨로 찍고 있다",
          "그 메시지의 번호를 보고 7.2절의 넷째 결정을 적용한다"],
@@ -958,7 +961,7 @@ ch12 = chapter(12, "해설", [
          "`GL_CONTEXT_FLAGS`를 읽어 `GL_CONTEXT_FLAG_DEBUG_BIT`가 서 있는지 본다. 일부러 틀린 호출을 넣어도 콜백이 "
          "조용한 것이 첫 신호다. (6.1절, 1-1강 4장)"),
         ("콜백이 틀린 호출 안에서, 같은 스레드에서 불린다는 약속이 없기 때문이다.",
-         "드라이버가 다른 스레드에서, 또는 나중에 부를 수 있다. 그러면 호출 스택에 내 코드가 없다. Logger는 스레드가 "
+         "드라이버가 다른 스레드에서, 또는 나중에 부를 수 있다. 그러면 호출 스택에 작성한 코드가 없다. Logger는 스레드가 "
          "하나라고 보고 만들어서, 두 스레드가 같은 스트림에 동시에 쓸 수 있다. (6.4절, 1-5강 6.4절)"),
         ("호출 하나하나는 규칙에 맞기 때문이다.",
          "GL이 검사하는 것은 “그 슬롯에 버퍼가 꽂혀 있는가, 인자가 범위 안인가”까지다. 꽂힌 것이 뜻한 버퍼인지는 "
@@ -1009,8 +1012,8 @@ ch14 = chapter(14, "할 일 목록", [
     ], cell_cls=["lab", ""], compact=True)),
 
     h3("14.2", "미션별 할 일"),
-    todo("미션 1 — 네 코드를 읽고, 드라이버 정보를 로그에 남긴다", [
-        ["1", "1.3절 표의 네 줄마다 네 코드에서 그 자리를 찾아 파일과 줄 번호를 적는다. 첫째 줄에는 `gl*` 호출의 "
+    todo("미션 1 — 작성한 코드를 읽고, 드라이버 정보를 로그에 남긴다", [
+        ["1", "1.3절 표의 네 줄마다 작성한 코드에서 그 자리를 찾아 파일과 줄 번호를 적는다. 첫째 줄에는 `gl*` 호출의 "
               "개수를, 넷째 줄에는 지금의 최소 레벨과 flush 시점을 적는다", "빈 칸이 없다"],
         ["2", "`Init`이 성공한 뒤에 `glGetString`으로 회사, 장치, GL 버전, 셰이더 언어 버전을 읽는다",
          "중단점에서 보면 넷 다 널 포인터가 아니다"],
