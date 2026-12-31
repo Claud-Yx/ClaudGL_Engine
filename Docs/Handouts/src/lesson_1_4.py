@@ -1,23 +1,23 @@
-"""Lesson 1-4 -- init failure and shutdown (mission-style handout, lecture format).
+"""Lesson 1-4 -- Init and Shutdown (question-first layout).
 
-Self-contained: the lesson starts from the code printed in chapter 14 (the
-final code of lesson 1-3) and ends at the code printed in chapter 15. It never
-refers to the state of the real engine folder.
+Self-contained: the lesson starts from the code printed in chapter 11 (the
+finished code of lesson 1-3) and ends at the code printed in chapter 12. Both
+states live in src/code/1-4/{start,final}; they were compiled with MinGW-w64
+GCC 13 and run under Wine, not MSVC.
 
-Version 4 (2026-11-19): the reader found the missions vague and scattered.
-Each mission step now states what must be done as plain statements and ends
-with a "통과" (pass) condition, and a new last chapter 13 "할 일 목록" spells
-every mission out as a task list with a way to check each task, plus a default
-choice for each decision of 6.2 for when the reader is stuck. Chapters 1 to 12
-keep their numbers; the eight mission steps keep their numbers and meaning.
-
-Version 5 (2026-12-29): self-contained and impersonal. The "your code" tables
-now point at the start code of chapter 14, header and project-file line numbers
-are gone, and two chapters are new: 14 "시작 코드" and 15 "완성 코드". Chapters
-1 to 13 and the eight missions keep their numbers. The code lives in
-src/code/1-4/{start,final}; it was compiled with MinGW-w64 GCC 13 and run
-under Wine (including the 9.9 request and the forced GLAD failure), not built
-with MSVC.
+Version 6 (2026-12-30): rebuilt in the question-first layout. The first page
+states the goal, the state before and after, what is made and five questions.
+Chapters 1 to 5 take one question each (preface, problem, the facts needed,
+decision, missions in place, summary), 6 handles what earlier lessons handed
+over (member initial values, the small tidy-up) and wraps up, 7 and 8 are check
+questions and answers, 9 is reference, 10 the glossary, 11 and 12 the code. The
+seven decisions of v5 became four: how Init reports a failure, who prints the
+reason, how a half-done Init is undone, and who calls the cleanup. Printing with
+std::cerr, the raw window pointer and the quit switch are fixed with reasons.
+Eight missions as before; each "check in the start code" table is now filled in
+by the mission of its own chapter. The "lesson 1-5 may already be done" branches
+are gone: the Logger is made in 1-5. Other lessons are cited by lesson and
+topic, not by section number. Code unchanged.
 
 Run:  python -I src/lesson_1_4.py      (from Docs/Handouts, with the handout venv)
 """
@@ -41,27 +41,35 @@ OUT_HTML = ROOT / "_build" / "lesson_1_4.html"
 
 CHECK_HEADER = ["확인할 것", "볼 자리", "왜 문제인가"]
 
-COVER = cover(
+COVER = goal_cover(
     f"CLAUDGL ENGINE · PART {ME['part']} · {ME['id']} · v{ME['ver']}",
     Raw('Init · <span class="ac">Shutdown</span>'),
     ME["title"],
-    "실패하면 이유를 말하고, 끝날 때는 만든 것을 치운다",
-    [
-        ("목표 결과물", "`Init`이 실패하면 원인이 보이고 0이 아닌 종료 코드로 끝난다. 창을 닫으면 창과 GLFW가 해제된다"),
-        ("핵심 개념", "실패 확인과 보고 · 반쯤 된 초기화 되돌리기 · 종료 경로와 순서 · 자원의 주인 · 값 초기화"),
-        ("선수 지식", "1-1 〜 1-3강의 내용. 1-5강(Logger)은 먼저 끝냈어도, 아직이어도 된다 (2.3절)"),
-        ("예상 시간", f"읽기 1시간 + 구현 2시간 남짓 (계획서 기준 {ME['hours']}시간). 6.4절의 작은 정리는 따로 1 〜 2시간"),
-        ("건드릴 파일", "`Engine/Core/EngineCore.h`·`.cpp`, `Engine/Manager/InputManager.h`·`.cpp`, `Client/main.cpp`"),
-        ("코드 기준", "자료 안의 코드만 쓴다. 14장의 시작 코드에서 출발해 15장의 완성 코드로 끝난다"),
+    goal="초기화가 실패하면 이유를 알리고 0이 아닌 종료 코드로 끝나게 하고, 끝날 때는 만든 것을 순서대로 되돌리게 한다.",
+    now="`Init`은 실패할 수 있는 호출 셋 가운데 마지막 하나만 확인한다. 어느 것이 실패해도 `main`에는 같은 값 하나가 "
+        "오고, 이유는 어디에도 찍히지 않는다. 창과 GLFW를 되돌리는 코드는 한 줄도 없다.",
+    after="OpenGL 9.9를 요청하면 GLFW가 준 이유와 실패한 단계가 한 번씩 찍히고 0이 아닌 종료 코드로 끝난다. 닫기 단추로 "
+          "끝내도 `Esc`로 끝내도 같은 정리 함수가 창과 GLFW를 한 번씩 되돌린다. 정리 함수는 두 번 불러도, 실패한 "
+          "`Init` 뒤에 불러도 안전하다.",
+    makes=[
+        "`Init`의 실패 확인과 GLFW 오류 콜백 (`Engine/Core/EngineCore.cpp`)",
+        "`GEngine`의 정리 함수와 루프를 끝내 달라는 요청 함수 (`EngineCore.h`·`.cpp`)",
+        "실패하면 이유를 찍고 끝나며, `Run()` 뒤에 정리가 불리는 `Client/main.cpp`",
+        "초기값이 적힌 `MInputManager`의 멤버 (`Engine/Manager/InputManager.h`)",
     ],
-    note=("읽는 법",
-          "엔진 코드는 함수 이름(`Init`, `Run`, `main`)으로 가리킨다. “시작 코드에서 확인할 것” "
-          "표를 14장의 시작 코드와 맞춰 보는 일이 첫 미션이다. 2 〜 5장이 개념과 함수 설명이고, 6장에서 모양을 정한 뒤 7장의 "
-          "미션을 순서대로 한다. 미션이 무엇을 하라는 것인지 분명하지 않으면 13장의 할 일 목록을 본다. 코드 블록은 "
-          "완성본이 아니다. 완성 코드는 맨 뒤 15장에 있으니 미션을 해 본 뒤에 본다."),
-    toc=["왜 필요한가", "초기화는 실패할 수 있다", "반쯤 된 초기화 되돌리기", "종료 경로", "자원의 주인과 값 초기화",
-         "설계", "구현 미션", "흔한 함정", "완료 기준", "생각해 볼 질문", "해설", "용어집", "할 일 목록", "시작 코드",
-         "완성 코드"],
+    questions=[
+        ("초기화의 어느 호출이 실패할 수 있고, 실패와 그 이유는 어떻게 알아차리는가?", "1장 · 미션 1 〜 2"),
+        ("실패를 `Init`을 부른 쪽에 어떻게 전하는가?", "2장 · 미션 3"),
+        ("끝낼 때 무엇을, 어떤 순서로 되돌리는가?", "3장 · 미션 4"),
+        ("초기화가 중간에 실패하면 이미 만든 것은 어떻게 하는가?", "4장 · 미션 5"),
+        ("루프는 어떻게 끝나고, 정리는 누가 부르는가?", "5장 · 미션 6"),
+    ],
+    note=("1 〜 5장은 질문 하나씩을 맡는다. 장마다 머리말에서 작은 목표를 보고, 문제와 필요한 지식을 거쳐 바로 미션을 "
+          "한 뒤, 끝의 표로 정리한다. 6장은 앞 강에서 넘어온 초기값과 작은 정리를 처리하고 마무리한다(미션 7 〜 8). "
+          "미션 하나가 끝날 때마다 빌드해서 눈으로 확인한다. 이 강에서 이유를 찍는 수단은 `std::cerr`다. 로그 시스템은 "
+          "다음 강에서 만든다. 9장은 참고이고 읽지 않아도 미션을 끝낼 수 있다. 11장의 시작 코드에서 출발하고, 12장의 "
+          "완성 코드는 미션을 해 본 뒤에 본다."),
+    foot=f"선수 지식: 1-1 〜 1-3강 · 예상 시간: {ME['hours']}시간 (6.2절의 작은 정리는 따로 1 〜 2시간)",
 )
 
 # --------------------------------------------------------------------------
@@ -175,16 +183,20 @@ FIG_OWNER = (
     .box(542, 60, 96, 48, "창", "GLFW가 만든 것")
     .text(350, 146, "unique_ptr가 사라지거나 비워질 때 삭제자가 불린다.", kind="s", anchor="start", size=10)
     .text(350, 162, "삭제자가 glfwDestroyWindow를 부른다.", kind="s", anchor="start", size=10)
-    .render("왼쪽은 주인이라는 사실이 코드에 적혀 있지 않다. 오른쪽은 타입에 적혀 있다. 6.2절의 여섯째 결정이 이 둘 사이의 선택이다.")
+    .render("왼쪽은 주인이라는 사실이 코드에 적혀 있지 않다. 오른쪽은 타입에 적혀 있다. 3.2절에서는 왼쪽으로 정해 두었다. 오른쪽은 9.3절에서 본다.")
 )
 
 # --------------------------------------------------------------------------
 
-ch1 = chapter(1, "왜 필요한가", [
-    h3("1.1", "실패해도 계속 간다"),
+ch1 = chapter(1, "초기화는 실패할 수 있다", [
+    chapter_head("`Init`의 세 호출이 실패하면 그 자리에서 멈추고, GLFW가 아는 이유가 화면에 찍히게 한다.",
+                 "시작 코드의 `Init`이 확인하지 않는 것, 세 호출이 실패를 알리는 방법, 확인하지 않은 실패가 흘러가는 길, "
+                 "GLFW의 오류 콜백과 `glfwGetError`",
+                 "시작 코드를 읽고 오류 콜백을 단다(미션 1). 세 호출의 결과를 확인한다(미션 2)"),
+    h3("1.1", "문제: 실패해도 계속 간다"),
     p("1-1강에서 쓴 `Init`은 GLFW를 켜고, 창을 만들고, 컨텍스트를 연결하고, GLAD로 함수 주소를 채운다. 이 가운데 "
-      "실패할 수 있는 호출이 셋인데 1-1강은 마지막 하나만 확인하게 했다 (1-1강 8.2절). 14장의 시작 코드가 실제로 어떤지부터 본다."),
-    keep(h4("시작 코드에서 확인할 것 (14장)"),
+      "실패할 수 있는 호출이 셋인데 1-1강은 마지막 하나만 확인하게 했다 (1-1강). 11장의 시작 코드가 실제로 어떤지부터 본다."),
+    keep(h4("시작 코드에서 확인할 것 (11장)"),
     table([33, 27, 40], CHECK_HEADER, [
         ["`glfwInit()`의 반환값을 받는가", "`GEngine::Init`의 첫 GLFW 호출", "버리고 있다면 GLFW 초기화가 실패해도 다음 줄로 간다"],
         ["`glfwCreateWindow()`의 결과를 검사하는가", "`Init`에서 `_main_window`에 넣는 줄",
@@ -193,53 +205,16 @@ ch1 = chapter(1, "왜 필요한가", [
          "`Fail`만 돌려준다면 이유가 남지 않는다. 이미 만든 창과 GLFW도 그대로 두고 나간다"],
     ], cell_cls=["lab", "", ""])),
 
-    h3("1.2", "끝나도 치우지 않는다"),
-    keep(h4("시작 코드에서 확인할 것 (14장)"),
-    table([33, 27, 40], CHECK_HEADER, [
-        ["`Run()`이 돌아온 뒤 무엇을 하는가", "`main`의 `engine.Run()` 다음 줄",
-         "바로 `main`이 끝난다면 창과 GLFW를 되돌리는 코드가 지나갈 자리가 없다"],
-        ["`glfwDestroyWindow`, `glfwTerminate`를 부르는 곳이 있는가", "`Engine/`과 `Client/` 전체 검색",
-         "한 곳도 없다면 엔진에 끝내는 절차가 없는 것이다"],
-        ["`Init`이 실패했을 때 화면에 무엇이 보이는가", "`main`에서 `Init`의 결과를 보는 분기",
-         "0이 아닌 값을 돌려주고 끝날 뿐이라면, 왜 끝났는지는 어디에도 찍히지 않는다"],
-    ], cell_cls=["lab", "", ""])),
-    p("프로세스가 끝나면 운영체제가 메모리, 창, 핸들을 회수한다. 그래서 지금은 눈에 보이는 문제가 없다. 그래도 "
-      "정리 코드를 두는 이유는 셋이다."),
-    ul([
-        "**운영체제가 대신 해 주지 않는 일이 있다.** 버퍼에 남은 로그를 파일로 내보내는 일(1-5강), 바꿔 둔 감마를 "
-        "되돌리는 일(`glfwTerminate`가 한다. 4.2절), 나중에는 설정과 저장 데이터를 쓰는 일이다.",
-        "**순서가 필요한 자원이 곧 생긴다.** Part 2부터 만드는 GL 객체는 컨텍스트가 살아 있을 때 지워야 한다. "
-        "순서를 지키는 자리를 지금 만들어 둔다.",
-        "**프로세스가 끝나지 않고 엔진만 다시 시작하는 경우가 있다.** 에디터의 Play·Stop, 그래픽 장치를 잃었을 때의 "
-        "재생성이 그렇다. 그때는 운영체제가 치워 주지 않는다.",
-    ]),
-
-    keep(h3("1.3", "앞 강에서 넘어온 것"),
-    p("1-1 〜 1-3강은 한 번에 한 주제만 다루려고 몇 가지를 일부러 남겨 두었다. 이 강이 그것을 받는다."),
-    table([18, 60, 22], ["어디서", "남겨 둔 것", "이 자료에서"], [
-        ["1-1강", "`glfwInit`과 `glfwCreateWindow`의 결과를 확인하지 않는다", "2장"],
-        ["1-1강", "GLAD가 실패하면 창과 GLFW를 둔 채 나간다", "3장"],
-        ["1-2강", "첫 프레임의 dt, dt의 상한, 수직 동기", "6.4절"],
-        ["1-3강", "입력 상태 배열 둘에 초기값이 없다", "5.3절"],
-        ["1-3강", "콜백의 범위 검사, “지금 눌려 있는가”, 조회 함수의 `const`", "6.4절"],
-        ["프로젝트 설정", "Release의 링크 입력, 프로젝트 참조", "6.4절"],
-    ], cell_cls=["lab", "", "c"], compact=True)),
-    p("종료 요청과 루프 뒤의 정리(4장)는 이 강에서 처음 만든다. 6.4절로 간 항목은 미션 8에서 다룬다."),
-], lead="1-1강의 `Init`은 실패할 수 있는 호출 셋 중 하나만 확인하고, 엔진에는 끝내는 절차가 없다. 일부러 남겨 둔 "
-        "자리이고 이 강이 그 자리를 채운다.")
-
-ch2 = chapter(2, "초기화는 실패할 수 있다", [
-    h3("2.1", "세 호출이 실패를 알리는 방법"),
+    h3("1.2", "알아야 할 것: 세 호출이 실패를 알리는 방법"),
     table([24, 24, 52], ["호출", "실패하면", "언제 실패하는가"], [
         ["`glfwInit()`", "`GLFW_FALSE`를 돌려준다", "창 시스템을 쓸 수 없는 환경. 실패하면 GLFW가 스스로 정리까지 하고 돌아온다"],
         ["`glfwCreateWindow()`", "`nullptr`을 돌려준다",
          "요청한 OpenGL 버전·프로필을 드라이버가 지원하지 않을 때가 가장 흔하다. 힌트 값이 잘못됐을 때도 그렇다"],
         ["`gladLoadGLLoader()`", "`0`을 돌려준다", "현재 컨텍스트가 없거나, GL 버전 문자열을 읽지 못했을 때"],
     ], cell_cls=["lab", "", ""]),
-    p("셋 다 반환값으로 알린다. C API라서 예외는 없다. 확인하지 않으면 실패는 조용히 다음 줄로 넘어간다. 세 함수의 "
-      "설명 카드는 1-1강 4장과 5.2절에 있다."),
+    p("셋 다 반환값으로 알린다. C API라서 예외는 없다. 확인하지 않으면 실패는 조용히 다음 줄로 넘어간다."),
 
-    h3("2.2", "확인하지 않은 실패가 흘러가는 길"),
+    h3("1.3", "알아야 할 것: 확인하지 않은 실패가 흘러가는 길"),
     FIG_FAIL,
     ul([
         "**`glfwInit`이 실패하면** 그 뒤의 GLFW 호출(`glfwWindowHint`, `glfwCreateWindow`, `glfwMakeContextCurrent`, "
@@ -250,11 +225,11 @@ ch2 = chapter(2, "초기화는 실패할 수 있다", [
         "그래서 하나뿐인 확인에 걸려 `Fail`이 나간다.",
     ]),
     p("결과적으로 서로 다른 세 가지 실패가 `main`에는 똑같은 값 하나로 보인다. 시작 코드에 OpenGL 9.9를 요청해 "
-      "실행하면 창은 `nullptr`이고 `Init`은 `Fail`을 돌려준다. 1-1강 미션 7에서 9.9를 요청해 보았을 때 적은 것과 견주어 본다. "
+      "실행하면 창은 `nullptr`이고 `Init`은 `Fail`을 돌려준다. 1-1강에서 9.9를 요청해 보았을 때 적은 것과 견주어 본다. "
       "`main`이 `Init`의 결과를 보지 않고 `Run()`을 부른다면 더 나쁘다. 루프 조건의 `glfwWindowShouldClose`에 "
       "`nullptr`이 넘어간다."),
 
-    h3("2.3", "GLFW가 이유를 알려 주는 통로"),
+    h3("1.4", "알아야 할 것: GLFW가 이유를 알려 주는 통로"),
     p("반환값은 “실패했다”까지만 말한다. `nullptr`은 왜 `nullptr`인지 말하지 않는다. GLFW는 이유를 알려 주는 통로를 "
       "따로 둘 가지고 있다. 오류가 나는 순간 불러 주는 **오류 콜백**과, 나중에 직접 물어보는 `glfwGetError`다."),
     fn("glfwSetErrorCallback",
@@ -302,13 +277,48 @@ ch2 = chapter(2, "초기화는 실패할 수 있다", [
           "달라질 수 있으므로 코드에서 오류를 가릴 때는 숫자를 쓴다. 미션에서 쓸 9.9는 다르게 온다. 앞으로 나올 버전일 "
           "수도 있어서 GLFW가 거르지 못하고 `GLFW_VERSION_UNAVAILABLE`이 된다."),
     ]),
-    p("받은 이유를 어디에 찍는가는 지금 가진 수단에 달렸다. 1-5강을 먼저 끝냈다면 로그 매크로를 쓴다. 아직이면 "
-      "`std::cerr`로 찍어 두고 1-5강에서 바꾼다. `std::cerr`는 쓸 때마다 바로 내보내는 스트림이라, 찍은 직후에 "
-      "프로그램이 죽어도 글자가 남는다."),
+    fixed("**이유는 `std::cerr`로 찍는다.** `std::cerr`는 쓸 때마다 바로 내보내는 스트림이라, 찍은 직후에 프로그램이 "
+          "죽어도 글자가 남는다. 시각과 레벨이 붙는 로그 시스템은 다음 강(1-5강)에서 만들고, 이 강에서 `std::cerr`로 찍은 "
+          "줄은 그때 로그 호출로 바꾼다."),
+    mission(1, "시작 코드를 읽고 GLFW 오류 콜백을 단다",
+            "지금 상태를 적어 두고, GLFW가 오류를 낼 때마다 그 이유가 화면에 찍히게 한다.", [
+        ("1.1절 표의 “볼 자리” 칸마다 시작 코드(11장)의 파일과 줄 번호를 적는다", "빈 칸이 없다"),
+        ("`GLFWerrorfun` 모양의 함수를 하나 만든다. 받은 오류 코드와 설명 문장을 `std::cerr`로 한 줄에 찍는다", "빌드된다"),
+        ("그 함수를 `glfwSetErrorCallback`으로 단다. 다는 자리는 1.4절 카드의 “부르는 순서” 칸을 보고 정한다",
+         "`Init`에 OpenGL 9.9를 요청하면 그 줄이 찍힌다"),
+    ], ["콜백은 `this`가 없는 함수여야 한다. 1-3강의 `cbSetKey`가 같은 종류였다.",
+        "콜백이 불리지 않으면 다는 위치를 본다. 무엇보다 먼저여야 하는가."]),
+    mission(2, "세 호출의 결과를 확인한다",
+            "실패한 호출의 다음 줄로 넘어가지 않게 한다. 돌려주는 값은 지금 있는 `Fail` 하나를 그대로 쓴다. 원인을 "
+            "나누는 일은 2장에서 한다.", [
+        ("`glfwInit()`이 `GLFW_FALSE`를 돌려주면 `Init`은 다음 줄로 가지 않고 실패를 돌려준다",
+         "`glfwInit();`처럼 결과를 버리는 줄이 없다"),
+        ("`glfwCreateWindow()`가 `nullptr`을 돌려주면 그 자리에서 실패를 돌려준다",
+         "9.9를 요청하면 창 생성 다음 줄의 중단점에 걸리지 않는다"),
+        ("`gladLoadGLLoader()`가 0을 돌려주면 그 자리에서 실패를 돌려준다", "조건을 잠깐 뒤집으면 그 분기의 중단점에 걸린다"),
+    ], ["1.2절 표의 둘째 칸이 확인할 값이다.",
+        "뒤집은 조건은 미션 5에서 다시 쓰고 미션 8에서 되돌린다."]),
 
-    h3("2.4", "호출한 쪽에 알리기"),
+    chapter_summary("1.5", [
+        ("세 호출", "`glfwInit`은 `GLFW_FALSE`, `glfwCreateWindow`는 `nullptr`, `gladLoadGLLoader`는 0으로 실패를 알린다. "
+                  "예외는 없다"),
+        ("확인하지 않으면", "앞의 실패가 뒤의 확인까지 흘러가서, 서로 다른 실패가 같은 값 하나로 보인다"),
+        ("오류 콜백", "GLFW 함수가 오류를 낸 그 자리에서 오류 코드와 설명을 들고 불린다. 달기 전에 난 오류는 놓친다"),
+        ("`glfwGetError`", "마지막 오류 하나를 값으로 돌려주고 지운다. 방금 실패한 호출의 이유를 보고 판단할 때 쓴다"),
+        ("찍는 수단", "이 강에서는 `std::cerr`다. 1-5강에서 로그 호출로 바꾼다"),
+    ], answer="셋 다 반환값으로 실패를 알리므로 호출마다 확인한다. GLFW가 아는 이유는 오류 콜백으로 받는다.", question=1),
+], lead="질문 1. 초기화의 어느 호출이 실패할 수 있고, 실패와 그 이유는 어떻게 알아차리는가?")
+
+ch2 = chapter(2, "실패를 호출한 쪽에 전한다", [
+    chapter_head("`main`이 `Init`의 결과를 보고, 실패면 어느 단계인지 찍은 뒤 0이 아닌 종료 코드로 끝나게 한다.",
+                 "실패를 알리는 방법 넷, 반환값을 버리지 못하게 하는 `[[nodiscard]]`, 종료 코드",
+                 "알리는 방식과 이유를 찍는 곳을 정한다(결정 둘). 이유를 호출한 쪽에 전한다(미션 3)"),
+    h3("2.1", "문제: `main`에는 값 하나만 온다"),
+    p("미션 2까지 하면 실패한 호출의 다음 줄로는 가지 않는다. 그래도 `Init`을 부른 `main`이 받는 것은 여전히 `Fail` "
+      "하나다. GLFW 초기화, 창 생성, GLAD 가운데 어디서 실패했는지 `main`은 모른다. GLAD의 실패는 GLFW의 오류가 아니라서 "
+      "오류 콜백도 불리지 않는다. 그때는 화면에 아무것도 찍히지 않은 채 프로그램이 끝난다."),
     p("이유를 찍는 것과 별개로, `Init`을 부른 `main`은 성공인지 실패인지 알아야 다음 행동을 정할 수 있다. 1-1강 "
-      "8.3절의 선언은 이 일을 열거형으로 한다."),
+      "자료에서 쓴 선언은 이 일을 열거형으로 한다."),
     code(r"""
 enum class InitErrorCode : int8_t
 {
@@ -316,12 +326,16 @@ enum class InitErrorCode : int8_t
     Success = 0
 };
 """, title="Engine/Core/EngineCore.h — the shape from lesson 1-1", tag="sketch"),
+
+    h3("2.2", "알아야 할 것: 실패를 알리는 방법 넷"),
     table([24, 38, 38], ["방법", "얻는 것", "내주는 것"], [
         ["`bool`", "가장 단순하다", "이유는 다른 통로(로그, 콜백)로만 전해진다"],
         ["원인별 열거형 (지금 모양의 확장)", "호출한 쪽이 원인에 따라 다르게 대응할 수 있다", "실패 종류가 늘 때마다 값을 더한다"],
         ["예외", "반환값을 비워 둘 수 있고, 무시할 수 없다", "엔진 전체의 오류 정책과 얽힌다. 그 결정은 1-6강이다"],
         ["`std::expected` (C++23)", "값과 오류를 한 타입에 담는다", "지금 설정(`stdcpp20`)에서는 쓸 수 없다"],
     ], cell_cls=["lab", "", ""]),
+
+    h3("2.3", "알아야 할 것: 반환값을 버리지 못하게 한다"),
     code(r"""
 [[nodiscard]] bool Load();
 
@@ -330,6 +344,8 @@ Load();              // warning C4834: discarding return value of function with 
     p("반환값으로 알리는 방식의 약점은 호출한 쪽이 안 볼 수 있다는 것이다. `glfwInit();`처럼 결과를 버리는 줄이 바로 "
       "그 예다. `[[nodiscard]]`(C++17)를 붙인 함수는 반환값을 버리면 컴파일러가 경고한다. 함수가 아니라 열거형이나 "
       "클래스의 선언에 붙일 수도 있다. 그러면 그 타입을 돌려주는 모든 함수에 적용된다."),
+
+    h3("2.4", "알아야 할 것: 종료 코드"),
     p("`main`의 반환값은 프로세스의 종료 코드가 된다. 0은 성공, 0이 아니면 실패라는 약속이고 `<cstdlib>`에 "
       "`EXIT_SUCCESS`(0)와 `EXIT_FAILURE`(1)가 있다."),
     box("ex", "예시: 종료 코드를 읽는 법", [
@@ -347,121 +363,104 @@ Load();              // warning C4834: discarding return value of function with 
           "다음 단계로 갈지 멈출지 정한다. `-1`을 돌려주면 같은 줄이 `code -1 (0xffffffff)`로 찍힌다. 종료 코드가 "
           "32비트 값이라 `-1`의 비트가 그대로 보이는 것이다. 헷갈리지 않으려면 작은 양수를 쓴다."),
     ]),
-    box("api", None,
-        "어느 API든 초기화는 실패할 수 있고 알리는 방법만 다르다. DX11·DX12는 `HRESULT`를 돌려주고(`FAILED( hr )`로 "
-        "확인), Vulkan은 `VkResult`를 돌려준다. 이유를 자세히 듣는 통로도 따로 있다. DX의 디버그 레이어와 Vulkan의 "
-        "검증 레이어가 GLFW의 오류 콜백과 같은 자리다."),
-], lead="초기화의 세 호출은 모두 실패할 수 있다. 실패를 알아차리는 일, 이유를 얻는 일, 호출한 쪽에 전하는 일을 차례로 본다.")
 
-ch3 = chapter(3, "반쯤 된 초기화 되돌리기", [
-    p("`Init`은 여러 단계를 차례로 밟는다. 셋째 단계에서 실패하면 첫째와 둘째는 이미 끝나 있다. GLAD가 실패한 순간에는 "
-      "GLFW가 초기화되어 있고 창도 떠 있다. 실패를 돌려주기 전에 이것들을 되돌려야 `Init`이 “전부 됐거나, 아무것도 "
-      "안 했거나” 둘 중 하나가 된다."),
-    FIG_LADDER,
-    p("그림의 오른쪽 칸을 실패 분기마다 그대로 옮겨 적으면 아래와 같은 코드가 된다. 단계가 하나 늘 때마다 모든 분기를 "
-      "다시 손봐야 한다."),
-    code(r"""
-if ( !StepA() ) return false;
-if ( !StepB() ) { UndoA(); return false; }
-if ( !StepC() ) { UndoB(); UndoA(); return false; }
-if ( !StepD() ) { UndoC(); UndoB(); UndoA(); return false; }   // grows with every step
-""", title="every failure branch repeats the cleanup", tag="bad"),
-
-    h3("3.1", "되돌리는 방법 셋"),
-    table([26, 37, 37], ["방법", "얻는 것", "내주는 것"], [
-        ["실패 분기마다 직접 되돌린다", "읽는 그대로 실행된다", "단계가 늘수록 위 예처럼 반복이 쌓이고, 하나를 빠뜨리기 쉽다"],
-        ["어느 단계에서 불러도 되는 정리 함수 하나", "정리가 한 곳에 모인다. 정상 종료와 실패가 같은 코드를 쓴다",
-         "함수가 “만들어진 것만 되돌린다”를 스스로 판단해야 한다. 두 번 불려도 안전해야 한다"],
-        ["자원마다 주인 객체를 둔다 (RAII)", "되돌리기가 소멸자에서 저절로 일어난다. 빠뜨릴 수 없다",
-         "자원마다 감싸는 타입이 필요하다. 소멸 순서가 선언 순서에 묶인다 (5.1절)"],
-    ], cell_cls=["lab", "", ""]),
-    p("둘째 방법에서 “두 번 불려도 안전하다”는 성질을 멱등(idempotent)이라고 부른다. 정리 함수가 멱등이면 실패 "
-      "경로와 정상 경로 어디서든 걱정 없이 부를 수 있다. 조건은 단순하다. 되돌린 뒤에는 되돌렸다는 사실이 "
-      "상태에 남아야 한다."),
-    box("ex", "예시: 두 번 부르면 안 되는 정리", [
-        code(r"""
-std::FILE* g_save = std::fopen( "save.dat", "rb" );
-
-void CloseSave()
-{
-    std::fclose( g_save );      // on the 2nd call g_save still holds the address of the closed file
-}
-""", title="a cleanup that is not idempotent", tag="bad"),
-        p("첫 호출 뒤에도 `g_save`에는 닫힌 파일의 주소가 그대로 남아 있다. 둘째 호출은 그 주소로 다시 `fclose`를 "
-          "부르고, 그 결과는 정의되어 있지 않다. 함수가 “이미 닫았다”를 알 방법이 없는 것이 원인이다. 닫은 뒤에 그 사실을 "
-          "어디에 남기면 둘째 호출이 아무 일도 하지 않게 되는가? 미션 4에서 같은 질문을 창과 GLFW에 대해 답한다."),
+    h3("2.5", "결정: 알리는 방식과 이유를 찍는 곳"),
+    p("정할 것이 둘이다. 첫째는 `Init`이 무엇을 돌려주는가다."),
+    box("decide", None, [
+        table([30, 70], ["`Init`이 돌려주는 것", "얻는 것과 내주는 것"], [
+            ["`bool`", "가장 단순하다. `main`은 실패했다는 사실만 안다. 어느 단계인지는 `Init` 안에서 찍어야 한다"],
+            ["원인별 `InitErrorCode`", "`main`이 어느 단계인지 알고, 원인에 따라 다르게 대응할 수 있다. 단계가 늘 때마다 "
+                                      "값을 하나씩 더한다"],
+        ], cell_cls=["lab", ""], compact=True),
+        p("2.2절 표의 나머지 둘은 고르지 않는다. 예외를 쓸지는 엔진 전체의 오류 정책에 달린 일이라 1-6강으로 미루고, "
+          "`std::expected`는 지금 설정(`stdcpp20`)에서 쓸 수 없다. 따져 볼 것: `main`이 원인에 따라 다르게 할 일이 있는가? "
+          "**막히면 원인별 `InitErrorCode`로 간다.** 단계마다 값을 하나씩 둔다. 완성 코드도 그렇다."),
     ]),
-    box("ex", "예시: 소멸자는 만든 것만, 만든 순서의 반대로 되돌린다", [
-        code(r"""
-struct Tracer
-{
-    const char* name;
-    explicit Tracer( const char* n ) : name( n ) { std::printf( "+%s ", name ); }
-    ~Tracer() { std::printf( "-%s ", name ); }
-};
+    p("둘째는 실패의 이유를 누가 찍는가다."),
+    box("decide", None, [
+        table([30, 70], ["찍는 곳", "얻는 것과 내주는 것"], [
+            ["오류 콜백", "GLFW가 아는 가장 자세한 이유(오류 코드와 설명)를 가진다. GLAD의 실패는 받지 못한다"],
+            ["`Init` 안", "어느 단계에서 실패했는지 안다. 엔진이 화면에 직접 말하게 된다"],
+            ["`main`", "`Init`이 돌려준 값만큼만 안다. 실패했을 때 무엇을 보여 줄지를 엔진을 쓰는 쪽이 정한다"],
+        ], cell_cls=["lab", ""], compact=True),
+        p("셋 가운데 하나만 골라야 하는 것은 아니다. 따져 볼 것: 같은 실패가 두 번 찍히지 않는가? 가장 자세한 정보는 누가 "
+          "가지고 있는가? **막히면 GLFW의 설명은 오류 콜백이, 어느 단계인지는 `main`이 찍는다.** 완성 코드도 그렇다."),
+    ]),
+    mission(3, "이유를 호출한 쪽에 전한다",
+            "실패했을 때 `main`이 `Run()`으로 가지 않고, 왜 끝났는지가 화면과 종료 코드에 남게 한다.", [
+        ("`main`은 `Init`의 결과를 보고, 실패면 `Run()`을 부르지 않고 0이 아닌 값을 돌려준다", "9.9를 요청하면 종료 코드가 0이 아니다"),
+        ("세 단계(GLFW 초기화, 창 생성, GLAD) 가운데 어디서 실패했는지가 화면에 찍힌다. 방식은 2.5절에서 고른 대로다",
+         "같은 실패가 한 번만 찍힌다"),
+        ("`Init`의 선언에, 반환값을 버리면 경고가 나게 하는 표시를 붙인다 (2.3절)", "`engine.Init( … );`만 적으면 경고 C4834가 뜬다"),
+    ], ["같은 실패가 두 번 찍히면 콜백, `Init`, `main` 가운데 누가 무엇을 말할지 나눈다.",
+        "종료 코드를 보는 곳은 2.4절의 예시에 있다."]),
 
-bool Demo( bool fail_at_b )
-{
-    Tracer a( "A" );
-    if ( fail_at_b ) return false;      // B was never made
-    Tracer b( "B" );
-    return true;
-}
-""", tag="syntax"),
-        console(Raw(
-            'Demo( true )    <span class="dim">-&gt;</span>  +A -A\n'
-            'Demo( false )   <span class="dim">-&gt;</span>  +A +B -B -A'
-        ), title="출력"),
-        p("어느 `return`으로 나가든, 그때까지 만들어진 지역 객체만 만든 순서의 반대로 소멸자가 불린다. 안티패턴에서 손으로 "
-          "적던 `UndoB(); UndoA();`를 컴파일러가 대신 적어 주는 셈이다. 셋째 방법이 “빠뜨릴 수 없다”는 것은 이 뜻이다."),
+    chapter_summary("2.6", [
+        ("알리는 방법", "`bool`, 원인별 열거형, 예외, `std::expected`가 있다. 반환값은 단순하지만 호출한 쪽이 안 볼 수 있다"),
+        ("`[[nodiscard]]`", "붙인 함수의 반환값을 버리면 컴파일러가 경고한다"),
+        ("종료 코드", "`main`의 반환값이다. 0은 성공, 0이 아니면 실패다. 헷갈리지 않게 작은 양수를 쓴다"),
+        ("이유를 찍는 곳", "가장 자세히 아는 쪽이 한 번만 찍는다. GLFW가 아는 이유는 오류 콜백이 받는다"),
+    ], answer="반환값으로 전하고 `[[nodiscard]]`로 버리지 못하게 한다. `main`은 실패면 `Run()`을 부르지 않고 0이 아닌 "
+              "종료 코드로 끝난다.", question=2),
+], lead="질문 2. 실패를 `Init`을 부른 쪽에 어떻게 전하는가?")
+
+ch3 = chapter(3, "끝낼 때 되돌린다", [
+    chapter_head("창과 GLFW를 되돌리는 일을 정리 함수 한 곳에 모으고, 두 번 불려도 안전하게 만든다.",
+                 "정리 코드를 두는 이유, 자원의 주인, 되돌리는 순서와 두 GLFW 함수, 빌려 쓰는 포인터, 두 번 불려도 안전한 정리",
+                 "`Shutdown()`을 만든다(미션 4)"),
+    h3("3.1", "문제: 끝나도 치우지 않는다"),
+    keep(h4("시작 코드에서 확인할 것 (11장)"),
+    table([33, 27, 40], CHECK_HEADER, [
+        ["`Run()`이 돌아온 뒤 무엇을 하는가", "`main`의 `engine.Run()` 다음 줄",
+         "바로 `main`이 끝난다면 창과 GLFW를 되돌리는 코드가 지나갈 자리가 없다"],
+        ["`glfwDestroyWindow`, `glfwTerminate`를 부르는 곳이 있는가", "`Engine/`과 `Client/` 전체 검색",
+         "한 곳도 없다면 엔진에 끝내는 절차가 없는 것이다"],
+        ["`Init`이 실패했을 때 화면에 무엇이 보이는가", "`main`에서 `Init`의 결과를 보는 분기",
+         "0이 아닌 값을 돌려주고 끝날 뿐이라면, 왜 끝났는지는 어디에도 찍히지 않는다"],
+    ], cell_cls=["lab", "", ""])),
+    p("프로세스가 끝나면 운영체제가 메모리, 창, 핸들을 회수한다. 그래서 지금은 눈에 보이는 문제가 없다. 그래도 "
+      "정리 코드를 두는 이유는 셋이다."),
+    ul([
+        "**운영체제가 대신 해 주지 않는 일이 있다.** 버퍼에 남은 로그를 파일로 내보내는 일(1-5강), 바꿔 둔 감마를 "
+        "되돌리는 일(`glfwTerminate`가 한다. 3.3절), 나중에는 설정과 저장 데이터를 쓰는 일이다.",
+        "**순서가 필요한 자원이 곧 생긴다.** Part 2부터 만드는 GL 객체는 컨텍스트가 살아 있을 때 지워야 한다. "
+        "순서를 지키는 자리를 지금 만들어 둔다.",
+        "**프로세스가 끝나지 않고 엔진만 다시 시작하는 경우가 있다.** 에디터의 Play·Stop, 그래픽 장치를 잃었을 때의 "
+        "재생성이 그렇다. 그때는 운영체제가 치워 주지 않는다.",
     ]),
 
-    h3("3.2", "생성자가 아니라 Init인 이유"),
-    p("`GEngine`은 객체를 만드는 일(생성자)과 쓸 수 있게 준비하는 일(`Init`)이 나뉘어 있다. 2단계 초기화다. "
-      "함수 안의 `static`으로 만드는 싱글턴은 생성자에 인자를 넘기기 어렵고, 생성자는 값을 돌려줄 수 없어서 실패를 "
-      "알리려면 예외밖에 없다. `Init`으로 빼면 인자와 반환값이 생긴다. 대가는 “만들어졌지만 아직 쓸 수 없는 상태”가 "
-      "생긴다는 것이다. `Init` 전과 `Shutdown` 뒤가 그 상태다."),
-    box("ue", None,
-        "UE도 같은 모양이다. 엔진 루프는 `FEngineLoop::PreInit()` → `Init()` → `Tick()` → `Exit()`으로 나뉘고, 모듈은 "
-        "`StartupModule()`과 `ShutdownModule()`을 짝으로 가진다. 액터의 `BeginPlay()`·`EndPlay()`도 생성자·소멸자와 따로 있는 "
-        "2단계다. 생성자에서 하면 안 되는 일을 `BeginPlay`로 미루던 이유가 여기 있다."),
-    box("cs", None,
-        "RAII(자원 획득은 초기화)는 자원의 수명을 객체의 수명에 묶는 C++의 기본 기법이다. 함수가 어떤 길로 빠져나가든 "
-        "지역 객체의 소멸자는 불린다는 보장에 기댄다. C에는 소멸자가 없어서 `goto cleanup;`으로 정리 코드를 한곳에 "
-        "모은다. 전공서의 생성자·소멸자, 스마트 포인터 장과 닿는다."),
-], lead="실패를 알아차린 다음의 문제다. 이미 해 놓은 일을 어떻게 할 것인가.")
+    h3("3.2", "알아야 할 것: 누가 주인인가"),
+    p("주인(owner)은 그 자원을 놓아 줄 책임이 있는 쪽이다. `Init`이 만든 것 셋을 누가 들고 있는지, 시작 코드의 `GEngine`의 "
+      "멤버 선언에서 찾아본다."),
+    keep(h4("시작 코드에서 확인할 것 (11장)"),
+    table([22, 28, 50], ["자원", "볼 자리", "왜 문제인가"], [
+        ["`MInputManager`", "`_input_manager`의 타입 (1-3강)",
+         "`unique_ptr`라면 타입이 주인임을 말해 준다. 다만 놓이는 때가 `~GEngine()`, 곧 `main`이 끝난 뒤다"],
+        ["창과 GL 컨텍스트", "`_main_window`의 타입 (1-1강)",
+         "날 포인터다. 주인인지 빌린 것인지 타입이 말하지 않는다. `GEngine`이 사라져도 창은 남는다"],
+        ["GLFW 라이브러리 상태", "멤버 전체를 훑어본다", "들고 있는 멤버가 없다. 초기화했다는 사실이 어디에도 적혀 있지 않다"],
+    ], cell_cls=["lab", "", ""])),
+    fn("std::unique_ptr<T, Deleter>",
+       "template<class T, class Deleter = std::default_delete<T>>\n"
+       "class unique_ptr;",
+       "자원 하나의 하나뿐인 주인. 자신이 사라질 때 `Deleter`를 불러 들고 있던 것을 놓는다.",
+       params=[("`T`", "가리키는 대상의 타입. 안에 `T*` 하나를 든다"),
+               ("`Deleter`", "놓는 방법. `T*`를 받는 `operator()`가 있는 타입이다. 적지 않으면 `delete`를 부르는 "
+                             "`std::default_delete<T>`가 쓰인다. `delete`가 아닌 함수로 놓아야 하는 자원은 여기에 직접 만든 타입을 준다")],
+       notes=[("주요 멤버", "`get()` 들고 있는 주소를 빌려준다 · `reset()` 지금 놓고 비운다 · `release()` 놓지 않고 "
+                          "주인 자리만 내놓는다 · `if ( ptr )` 비어 있는지 본다"),
+              ("놓는 때", "소멸자, `reset()`, 다른 값을 대입받을 때. 비어 있으면(`nullptr`) 삭제자를 부르지 않는다"),
+              ("복사와 이동", "복사할 수 없다. `std::move`로 주인 자리를 넘길 수만 있다"),
+              ("헤더", "`<memory>` (C++11)")],
+       lib="C++ 표준 라이브러리"),
+    p("주의할 것이 하나 있다. 멤버는 선언한 순서로 만들어지고 그 반대로 파괴된다. 주인 객체를 멤버로 두면 정리 순서가 "
+      "선언 순서에 묶이고, 정적 객체의 멤버라면 그 시점은 `main`이 끝난 뒤다 (5.2절). 그 전에 놓으려면 `reset()`을 "
+      "직접 불러야 한다."),
+    fixed("**창 핸들은 지금처럼 날 포인터로 들고, 정리 함수에서 직접 파괴한다.** 되돌리는 순서를 선언 순서에 맡기지 않고 "
+          "코드에서 직접 쥐려는 것이다. Part 2에서 GL 객체를 지울 자리도 그 코드 안에 생긴다. 삭제자를 단 `unique_ptr`로 "
+          "창을 드는 방법은 9.3절에 있다."),
 
-ch4 = chapter(4, "종료 경로", [
-    h3("4.1", "루프를 끝내는 스위치"),
-    p("1-2강에서 쓴 `Run()`의 루프 조건을 다시 본다. 조건에 들어 있는 것 하나하나가 루프를 끝내는 스위치다. "
-      "1-2강의 선언대로 썼다면 둘이다."),
-    table([20, 44, 36], ["스위치", "누가 바꾸는가", "지금 상태"], [
-        ["창의 닫기 깃발", "사용자가 닫기 단추를 누르면 GLFW가 올린다. 코드에서는 `glfwSetWindowShouldClose`로 올리거나 내린다",
-         "쓰이고 있다. 루프가 `glfwWindowShouldClose`로 읽는다 (1-1강 6장)"],
-        ["`_is_running`", "엔진 자신. `true`로 시작한다", "끄는 함수가 없어서 한 번도 바뀌지 않는다"],
-    ], cell_cls=["lab", "", ""]),
-    p("게임 코드가 “끝내자”고 말할 방법이 지금은 없다. 메뉴의 종료 단추나 `Esc` 키가 그런 요청이다. 길은 둘이다. "
-      "`_is_running`을 끄는 함수를 엔진에 만들거나, 창의 닫기 깃발을 코드에서 직접 올린다."),
-    fn("glfwSetWindowShouldClose", "void glfwSetWindowShouldClose(GLFWwindow* window, int value);",
-       "창의 닫기 깃발(close flag)을 정한다. 창을 닫거나 파괴하지 않는다. 깃발의 값만 바꾼다.",
-       params=[("`window`", "깃발을 바꿀 창"),
-               ("`value`", "`GLFW_TRUE`면 올리고 `GLFW_FALSE`면 내린다")],
-       returns="없다",
-       fails="GLFW가 초기화되지 않았으면 `GLFW_NOT_INITIALIZED` 오류가 난다",
-       notes=[("깃발을 읽는 쪽", "`glfwWindowShouldClose()`. 루프가 이 값을 보고 스스로 끝나야 한다 (1-1강 6장)"),
-              ("쓰임새 둘", "코드에서 “끝내자”고 알릴 때 올린다. 사용자가 누른 닫기를 무르고 싶을 때 내린다")],
-       lib="GLFW 3.4"),
-    box("ex", "예시: 닫기 요청을 무르기", [
-        code(r"""
-glfwSetWindowShouldClose( window, GLFW_TRUE );    // same effect as clicking the close button
-glfwSetWindowShouldClose( window, GLFW_FALSE );   // take the request back, e.g. the user chose "Cancel"
-""", tag="usage"),
-        p("문서 편집기에서 저장하지 않고 닫기 단추를 누르면 “저장할까요?”가 뜬다. 닫기 단추가 깃발을 올렸고, 프로그램이 "
-          "루프 조건을 보기 전에 물어본 것이다. “취소”를 고르면 둘째 줄처럼 깃발을 내리고 루프는 계속 돈다. 깃발은 "
-          "명령이 아니라 요청이라서 이런 일이 가능하다."),
-    ]),
-
-    h3("4.2", "만든 순서의 반대로"),
+    h3("3.3", "알아야 할 것: 만든 순서의 반대로"),
     FIG_ORDER,
     table([8, 34, 30, 28], ["", "`Init`이 만드는 것", "되돌리는 호출", "기대는 것"], [
         ["1", "GLFW 라이브러리 상태", "`glfwTerminate()`", "—"],
@@ -499,7 +498,187 @@ glfwSetWindowShouldClose( window, GLFW_FALSE );   // take the request back, e.g.
       "질문으로 남긴다. 키 콜백은 창과 `MInputManager` 둘 다에 기댄다. 둘 중 무엇을 먼저 놓아야 콜백이 죽은 객체를 "
       "건드릴 틈이 없는가? 미션 4에서 순서를 적을 때 답한다."),
 
-    h3("4.3", "소멸자에 맡기면"),
+    h3("3.4", "알아야 할 것: 빌려 쓰는 포인터, 두 번 불려도 안전한 정리"),
+    p("`GetMainWindow()`와 `GetInputManager()`는 날 포인터를 돌려준다. 받은 쪽은 주인이 아니라 빌려 쓰는 쪽이다. "
+      "주인이 자원을 놓은 뒤에도 그 포인터를 들고 있으면 죽은 메모리를 가리키는 댕글링 포인터가 된다. 그래서 정리 "
+      "함수는 놓은 포인터를 `nullptr`로 돌려놓는 일까지 해야 한다. `nullptr`은 검사할 수 있지만 댕글링 포인터는 "
+      "검사할 방법이 없다."),
+    p("정리 함수가 한 번만 불린다는 보장은 없다. 실패한 `Init`도 부르고(4장), 정상 종료도 부른다(5장). 두 번 불려도 한 번 "
+      "불린 것과 결과가 같은 성질을 멱등(idempotent)이라고 부른다. 조건은 단순하다. 되돌린 뒤에는 되돌렸다는 사실이 "
+      "상태에 남아야 한다."),
+    box("ex", "예시: 두 번 부르면 안 되는 정리", [
+        code(r"""
+std::FILE* g_save = std::fopen( "save.dat", "rb" );
+
+void CloseSave()
+{
+    std::fclose( g_save );      // on the 2nd call g_save still holds the address of the closed file
+}
+""", title="a cleanup that is not idempotent", tag="bad"),
+        p("첫 호출 뒤에도 `g_save`에는 닫힌 파일의 주소가 그대로 남아 있다. 둘째 호출은 그 주소로 다시 `fclose`를 "
+          "부르고, 그 결과는 정의되어 있지 않다. 함수가 “이미 닫았다”를 알 방법이 없는 것이 원인이다. 닫은 뒤에 그 사실을 "
+          "어디에 남기면 둘째 호출이 아무 일도 하지 않게 되는가? 미션 4에서 같은 질문을 창과 GLFW에 대해 답한다."),
+    ]),
+
+    h3("3.5", "알아야 할 것: 더할 선언"),
+    p("`GEngine`에 더할 선언의 모양이다. 주석은 답이 아니라 스스로에게 던질 질문이다. `RequestQuit`은 5장에서 만든다."),
+    code(r"""
+class GEngine
+{
+public:
+    // What does the caller learn from the result: yes/no only, or the reason too?
+    // Should ignoring the result be a compile warning?
+    InitErrorCode Init( /* same parameters as now */ );
+
+    void Shutdown();        // Safe to call twice? Safe to call after a failed Init()?
+                            // Can Init() be called again afterwards?
+    void RequestQuit();     // Name is an example. Who calls this, and from where?
+
+private:
+    // Which members does Shutdown() reset, and in which order?
+    // What tells Shutdown() how far Init() got?
+};
+""", title="Engine/Core/EngineCore.h", tag="sketch"),
+    mission(4, "Shutdown()을 만든다",
+            "정상 종료와 실패한 초기화가 함께 쓸 정리 함수를 만든다. 부르는 자리는 미션 5와 6에서 잇는다.", [
+        ("3.1절과 3.2절의 표 둘에서 “볼 자리” 칸마다 시작 코드의 파일과 줄 번호를 적는다", "빈 칸이 없다"),
+        ("3.3절의 표를 보고 되돌릴 것과 순서를 적는다. 창과 입력 관리자 가운데 무엇을 먼저 놓을지도 적는다 (3.3절 끝의 질문)",
+         "순서가 글로 적혀 있다"),
+        ("`Shutdown()`이 그 순서대로 되돌린다. 창은 `glfwDestroyWindow`, GLFW는 `glfwTerminate`, 입력 관리자는 "
+         "`unique_ptr`를 비워서 놓는다", "빌드된다"),
+        ("되돌린 것을 가리키던 멤버를 빈 상태로 돌려놓는다. 창 포인터는 `nullptr`이 된다 (3.4절)",
+         "`Shutdown()` 뒤에 `GetMainWindow()`가 `nullptr`을 돌려준다"),
+        ("확인하려고 `main`의 `Run()` 다음 줄에서 `Shutdown()`을 한 번 부른다. 이 호출의 자리는 미션 6에서 다시 정한다",
+         "닫기 단추로 끝내면 두 GLFW 호출의 중단점에 한 번씩 걸린다"),
+        ("이미 되돌린 상태에서 다시 불리면 아무 일도 하지 않게 한다. 호출을 하나 더 적어 확인한 뒤 지운다",
+         "연달아 두 번 불러도 오류 콜백에 아무것도 찍히지 않는다"),
+    ], ["되돌린 뒤 멤버에 무엇을 남겨야 다음 호출이 “이미 되돌렸다”를 아는가 (3.4절의 예시).",
+        "`unique_ptr`를 수명이 끝나기 전에 비우는 멤버 함수는 3.2절의 카드에 있다."]),
+
+    chapter_summary("3.6", [
+        ("정리 코드를 두는 이유", "운영체제가 해 주지 않는 일이 있고, 순서가 필요한 자원이 곧 생기고, 프로세스가 끝나지 "
+                                "않은 채 엔진만 다시 시작하는 경우가 있다"),
+        ("주인", "자원을 놓아 줄 책임이 있는 쪽이다. 날 포인터는 주인인지 빌린 것인지 타입으로 말하지 않는다"),
+        ("순서", "나중에 만든 것은 먼저 만든 것에 기댄다. 기대는 쪽부터, 곧 만든 순서의 반대로 되돌린다"),
+        ("빌린 포인터", "주인이 놓은 뒤에는 댕글링 포인터가 된다. 정리 함수는 놓은 포인터를 `nullptr`로 돌려놓는다"),
+        ("멱등", "두 번 불려도 안전한 성질이다. 되돌렸다는 사실이 상태에 남아야 한다"),
+    ], answer="`Init`이 만든 것을 만든 순서의 반대로 되돌리고, 되돌린 멤버는 빈 상태로 돌려놓는다.", question=3),
+], lead="질문 3. 끝낼 때 무엇을, 어떤 순서로 되돌리는가?")
+
+ch4 = chapter(4, "반쯤 된 초기화를 되돌린다", [
+    chapter_head("`Init`이 실패를 돌려주기 전에 그때까지 만든 것을 되돌려서, 실패한 `Init` 뒤에 남는 것이 없게 한다.",
+                 "실패 분기마다 정리가 쌓이는 문제, 되돌리는 방법 셋",
+                 "되돌리는 방법을 정한다(결정). 실패한 `Init`이 뒷정리를 한다(미션 5)"),
+    h3("4.1", "문제: 셋째 단계에서 실패하면 앞의 둘은 끝나 있다"),
+    p("`Init`은 여러 단계를 차례로 밟는다. 셋째 단계에서 실패하면 첫째와 둘째는 이미 끝나 있다. GLAD가 실패한 순간에는 "
+      "GLFW가 초기화되어 있고 창도 떠 있다. 실패를 돌려주기 전에 이것들을 되돌려야 `Init`이 “전부 됐거나, 아무것도 "
+      "안 했거나” 둘 중 하나가 된다."),
+    FIG_LADDER,
+    p("그림의 오른쪽 칸을 실패 분기마다 그대로 옮겨 적으면 아래와 같은 코드가 된다. 단계가 하나 늘 때마다 모든 분기를 "
+      "다시 손봐야 한다."),
+    code(r"""
+if ( !StepA() ) return false;
+if ( !StepB() ) { UndoA(); return false; }
+if ( !StepC() ) { UndoB(); UndoA(); return false; }
+if ( !StepD() ) { UndoC(); UndoB(); UndoA(); return false; }   // grows with every step
+""", title="every failure branch repeats the cleanup", tag="bad"),
+
+    h3("4.2", "알아야 할 것: 되돌리는 방법 셋"),
+    table([26, 37, 37], ["방법", "얻는 것", "내주는 것"], [
+        ["실패 분기마다 직접 되돌린다", "읽는 그대로 실행된다", "단계가 늘수록 위 예처럼 반복이 쌓이고, 하나를 빠뜨리기 쉽다"],
+        ["어느 단계에서 불러도 되는 정리 함수 하나", "정리가 한 곳에 모인다. 정상 종료와 실패가 같은 코드를 쓴다",
+         "함수가 “만들어진 것만 되돌린다”를 스스로 판단해야 한다. 두 번 불려도 안전해야 한다"],
+        ["자원마다 주인 객체를 둔다 (RAII)", "되돌리기가 소멸자에서 저절로 일어난다. 빠뜨릴 수 없다",
+         "자원마다 감싸는 타입이 필요하다. 소멸 순서가 선언 순서에 묶인다 (3.2절)"],
+    ], cell_cls=["lab", "", ""]),
+    p("둘째 방법의 조건인 “두 번 불려도 안전하다”는 3.4절에서 본 멱등이다. 미션 4의 `Shutdown()`은 이미 그 조건을 "
+      "갖추었다. 셋째 방법이 기대는 성질은 아래 예시에서 볼 수 있다."),
+    box("ex", "예시: 소멸자는 만든 것만, 만든 순서의 반대로 되돌린다", [
+        code(r"""
+struct Tracer
+{
+    const char* name;
+    explicit Tracer( const char* n ) : name( n ) { std::printf( "+%s ", name ); }
+    ~Tracer() { std::printf( "-%s ", name ); }
+};
+
+bool Demo( bool fail_at_b )
+{
+    Tracer a( "A" );
+    if ( fail_at_b ) return false;      // B was never made
+    Tracer b( "B" );
+    return true;
+}
+""", tag="syntax"),
+        console(Raw(
+            'Demo( true )    <span class="dim">-&gt;</span>  +A -A\n'
+            'Demo( false )   <span class="dim">-&gt;</span>  +A +B -B -A'
+        ), title="출력"),
+        p("어느 `return`으로 나가든, 그때까지 만들어진 지역 객체만 만든 순서의 반대로 소멸자가 불린다. 안티패턴에서 손으로 "
+          "적던 `UndoB(); UndoA();`를 컴파일러가 대신 적어 주는 셈이다. 셋째 방법이 “빠뜨릴 수 없다”는 것은 이 뜻이다."),
+    ]),
+
+    h3("4.3", "결정: 되돌리는 방법"),
+    box("decide", None,
+        "4.2절 표의 셋 가운데 하나를 고른다. 따져 볼 것: `Init`의 단계는 앞으로 늘어난다. 단계가 하나 늘 때 고쳐야 하는 "
+        "곳이 몇 군데인가? **막히면 정리 함수 하나로 간다.** 실패한 분기에서 미션 4의 `Shutdown()`을 부른다. 완성 "
+        "코드도 그렇다."),
+    mission(5, "실패한 Init이 뒷정리를 한다",
+            "실패한 `Init`이 돌아온 뒤에 남은 것이 없게 한다. 미션 2에서 뒤집어 본 GLAD 조건을 다시 쓴다.", [
+        ("`glfwInit()`이 실패한 분기는 그대로 실패를 돌려준다. 되돌릴 것이 없다", "—"),
+        ("창 생성이 실패한 분기는 GLFW를 끝낸 뒤 실패를 돌려준다", "9.9를 요청하면 `glfwTerminate`의 중단점에 걸린다"),
+        ("GLAD가 실패한 분기는 창을 파괴하고 GLFW를 끝낸 뒤 실패를 돌려준다",
+         "조건을 뒤집으면 `glfwDestroyWindow`와 `glfwTerminate`에 한 번씩 걸린다"),
+        ("실패한 `Init`이 돌아온 뒤에는 `_main_window`가 `nullptr`이다", "실패한 뒤 `Shutdown()`을 불러도 오류가 찍히지 않는다"),
+    ], ["`glfwInit()`이 실패한 분기에 되돌릴 것이 없는 이유는 3.3절 `glfwTerminate` 카드의 “부르는 순서” 칸에 있다.",
+        "정리 함수는 `Init`이 어디까지 갔는지를 무엇으로 아는가 (3.5절 스케치의 마지막 질문)."]),
+
+    chapter_summary("4.4", [
+        ("문제", "단계가 여럿인 초기화가 중간에 실패하면 앞 단계는 이미 끝나 있다"),
+        ("분기마다 직접", "읽는 그대로 실행된다. 단계가 늘수록 반복이 쌓이고 하나를 빠뜨리기 쉽다"),
+        ("정리 함수 하나", "정상 종료와 실패가 같은 코드를 쓴다. 만들어진 것만 되돌리고, 두 번 불려도 안전해야 한다"),
+        ("RAII", "소멸자가 만든 것만, 만든 순서의 반대로 되돌린다. 자원마다 감싸는 타입이 필요하다"),
+    ], answer="실패를 돌려주기 전에 그때까지 만든 것을 되돌린다. 그러면 `Init`은 전부 됐거나 아무것도 안 했거나 둘 중 "
+              "하나가 된다.", question=4),
+], lead="질문 4. 초기화가 중간에 실패하면 이미 만든 것은 어떻게 하는가?")
+
+ch5 = chapter(5, "루프를 끝내고 정리를 부른다", [
+    chapter_head("게임 코드가 엔진에 끝내 달라고 요청할 수 있게 하고, 어느 길로 끝나든 같은 정리 코드를 한 번 지나가게 한다.",
+                 "루프를 끝내는 스위치 둘, 정리를 소멸자에 맡길 때의 문제, 프로세스가 끝나는 길",
+                 "정리를 부르는 주체를 정한다(결정). 종료 경로를 잇는다(미션 6)"),
+    h3("5.1", "문제: 끝내 달라고 말할 방법이 없다"),
+    p("1-2강에서 쓴 `Run()`의 루프 조건을 다시 본다. 조건에 들어 있는 것 하나하나가 루프를 끝내는 스위치다. "
+      "시작 코드에는 둘이 있다."),
+    table([20, 44, 36], ["스위치", "누가 바꾸는가", "지금 상태"], [
+        ["창의 닫기 깃발", "사용자가 닫기 단추를 누르면 GLFW가 올린다. 코드에서는 `glfwSetWindowShouldClose`로 올리거나 내린다",
+         "쓰이고 있다. 루프가 `glfwWindowShouldClose`로 읽는다 (1-1강)"],
+        ["`_is_running`", "엔진 자신. `true`로 시작한다", "끄는 함수가 없어서 한 번도 바뀌지 않는다"],
+    ], cell_cls=["lab", "", ""]),
+    p("게임 코드가 “끝내자”고 말할 방법이 지금은 없다. 메뉴의 종료 단추나 `Esc` 키가 그런 요청이다. 길은 둘이다. "
+      "`_is_running`을 끄는 함수를 엔진에 만들거나, 창의 닫기 깃발을 코드에서 직접 올린다."),
+    fn("glfwSetWindowShouldClose", "void glfwSetWindowShouldClose(GLFWwindow* window, int value);",
+       "창의 닫기 깃발(close flag)을 정한다. 창을 닫거나 파괴하지 않는다. 깃발의 값만 바꾼다.",
+       params=[("`window`", "깃발을 바꿀 창"),
+               ("`value`", "`GLFW_TRUE`면 올리고 `GLFW_FALSE`면 내린다")],
+       returns="없다",
+       fails="GLFW가 초기화되지 않았으면 `GLFW_NOT_INITIALIZED` 오류가 난다",
+       notes=[("깃발을 읽는 쪽", "`glfwWindowShouldClose()`. 루프가 이 값을 보고 스스로 끝나야 한다 (1-1강)"),
+              ("쓰임새 둘", "코드에서 “끝내자”고 알릴 때 올린다. 사용자가 누른 닫기를 무르고 싶을 때 내린다")],
+       lib="GLFW 3.4"),
+    box("ex", "예시: 닫기 요청을 무르기", [
+        code(r"""
+glfwSetWindowShouldClose( window, GLFW_TRUE );    // same effect as clicking the close button
+glfwSetWindowShouldClose( window, GLFW_FALSE );   // take the request back, e.g. the user chose "Cancel"
+""", tag="usage"),
+        p("문서 편집기에서 저장하지 않고 닫기 단추를 누르면 “저장할까요?”가 뜬다. 닫기 단추가 깃발을 올렸고, 프로그램이 "
+          "루프 조건을 보기 전에 물어본 것이다. “취소”를 고르면 둘째 줄처럼 깃발을 내리고 루프는 계속 돈다. 깃발은 "
+          "명령이 아니라 요청이라서 이런 일이 가능하다."),
+    ]),
+    fixed("**끝내 달라는 요청은 `_is_running`을 끄는 함수 하나로 받는다.** `_is_running`은 이미 루프 조건에 들어 있고 끄는 "
+          "함수만 없다. 창의 닫기 깃발은 사용자가 닫기 단추로 올리는 것으로 남겨 둔다. 그러면 깃발마다 뜻이 하나다. 닫기 "
+          "깃발은 “창을 닫으려 한다”이고 `_is_running`은 “엔진이 끝나려 한다”다."),
+
+    h3("5.2", "알아야 할 것: 소멸자에 맡기면"),
     flow([
         ("Init", "만든다"),
         ("Run", "쓴다"),
@@ -508,77 +687,76 @@ glfwSetWindowShouldClose( window, GLFW_FALSE );   // take the request back, e.g.
         ("정적 소멸", "~GEngine", "dark"),
     ], "`GEngine`은 함수 안의 `static`이라 소멸자가 `main`이 끝난 뒤에 불린다."),
     p("`~GEngine()`에 정리를 넣으면 부르는 것을 잊을 수 없다는 장점이 있다. 문제는 시점이다. 함수 안의 `static` "
-      "객체들은 생성이 끝난 순서의 반대로 파괴되는데, 그 순서는 누가 `Get()`을 먼저 불렀느냐로 정해진다. `GLogger`가 "
-      "`GEngine`보다 늦게 만들어졌다면 먼저 사라지고, `~GEngine()`은 이미 없는 Logger에 대고 로그를 찍게 된다"
-      "(1-5강 질문 6). `main` 안에서 명시적으로 정리를 끝내면 소멸자가 할 일이 없어지고 이 순서 문제도 함께 사라진다."),
+      "객체들은 생성이 끝난 순서의 반대로 파괴되는데, 그 순서는 누가 `Get()`을 먼저 불렀느냐로 정해진다. 다음 강에서 만들 "
+      "Logger도 같은 종류의 객체다. Logger가 `GEngine`보다 늦게 만들어졌다면 먼저 사라지고, `~GEngine()`은 이미 없는 "
+      "Logger에 대고 로그를 찍게 된다. `main` 안에서 명시적으로 정리를 끝내면 소멸자가 할 일이 없어지고 이 순서 문제도 "
+      "함께 사라진다."),
 
-    h3("4.4", "프로세스가 끝나는 길"),
+    h3("5.3", "알아야 할 것: 프로세스가 끝나는 길"),
     table([34, 22, 22, 22], ["끝나는 길", "`Run()` 뒤의 코드", "지역 객체 소멸자", "정적 객체 소멸자"], [
         ["`main`에서 `return`", "실행된다", "불린다", "불린다"],
         ["`std::exit()`", "실행 안 됨", "안 불린다", "불린다"],
         ["`std::abort()`, 접근 위반, 잡지 않은 예외", "실행 안 됨", "안 불린다", "안 불린다"],
         ["콘솔 창을 닫음, 작업 관리자", "실행 안 됨", "안 불린다", "기대할 수 없다"],
     ], cell_cls=["lab", "c", "c", "c"]),
-    p("Client는 콘솔 프로그램이라(1-1강 16.1절의 하위 시스템) 창이 둘 뜬다. GLFW 창의 닫기 단추는 첫째 길로 가고, "
+    p("Client는 콘솔 프로그램이라(1-1강의 하위 시스템) 창이 둘 뜬다. GLFW 창의 닫기 단추는 첫째 길로 가고, "
       "콘솔 창의 닫기 단추는 넷째 길로 간다. 넷째 길에서는 `Shutdown()`이 불리지 않는다. 그래서 정리 코드는 "
-      "“불리면 좋은 것”이지 “반드시 불리는 것”이 아니다. 잃으면 안 되는 것(로그의 flush)은 그때그때 해 둔다 (1-5강 5.2절)."),
-    box("ue", None,
-        "UE에서 `_is_running`에 해당하는 것이 `IsEngineExitRequested()`이고, 끄는 함수가 `RequestEngineExit()`다. "
-        "게임 코드는 직접 루프를 깨지 않고 “끝내 달라”고 요청만 한다. 모듈은 로드된 순서의 반대로 `ShutdownModule()`이 "
-        "불린다. 4.2절과 같은 규칙이다."),
-], lead="루프가 끝난 뒤 무엇을 어떤 순서로 치우는가, 그리고 그 코드가 언제 실행되고 언제 실행되지 않는가.")
+      "“불리면 좋은 것”이지 “반드시 불리는 것”이 아니다. 잃으면 안 되는 것(로그의 flush)은 그때그때 해 둔다 (1-5강)."),
 
-ch5 = chapter(5, "자원의 주인과 값 초기화", [
-    h3("5.1", "누가 주인인가"),
-    p("주인(owner)은 그 자원을 놓아 줄 책임이 있는 쪽이다. `Init`이 만든 것 셋을 누가 들고 있는지, 시작 코드의 `GEngine`의 "
-      "멤버 선언에서 찾아본다."),
-    keep(h4("시작 코드에서 확인할 것 (14장)"),
-    table([22, 28, 50], ["자원", "볼 자리", "왜 문제인가"], [
-        ["`MInputManager`", "`_input_manager`의 타입 (1-3강)",
-         "`unique_ptr`라면 타입이 주인임을 말해 준다. 다만 놓이는 때가 `~GEngine()`, 곧 `main`이 끝난 뒤다"],
-        ["창과 GL 컨텍스트", "`_main_window`의 타입 (1-1강 8.3절)",
-         "날 포인터다. 주인인지 빌린 것인지 타입이 말하지 않는다. `GEngine`이 사라져도 창은 남는다"],
-        ["GLFW 라이브러리 상태", "멤버 전체를 훑어본다", "들고 있는 멤버가 없다. 초기화했다는 사실이 어디에도 적혀 있지 않다"],
-    ], cell_cls=["lab", "", ""])),
-    FIG_OWNER,
-    fn("std::unique_ptr<T, Deleter>",
-       "template<class T, class Deleter = std::default_delete<T>>\n"
-       "class unique_ptr;",
-       "자원 하나의 하나뿐인 주인. 자신이 사라질 때 `Deleter`를 불러 들고 있던 것을 놓는다.",
-       params=[("`T`", "가리키는 대상의 타입. 안에 `T*` 하나를 든다"),
-               ("`Deleter`", "놓는 방법. `T*`를 받는 `operator()`가 있는 타입이다. 적지 않으면 `delete`를 부르는 "
-                             "`std::default_delete<T>`가 쓰인다. `delete`가 아닌 함수로 놓아야 하는 자원은 여기에 직접 만든 타입을 준다")],
-       notes=[("주요 멤버", "`get()` 들고 있는 주소를 빌려준다 · `reset()` 지금 놓고 비운다 · `release()` 놓지 않고 "
-                          "주인 자리만 내놓는다 · `if ( ptr )` 비어 있는지 본다"),
-              ("놓는 때", "소멸자, `reset()`, 다른 값을 대입받을 때. 비어 있으면(`nullptr`) 삭제자를 부르지 않는다"),
-              ("복사와 이동", "복사할 수 없다. `std::move`로 주인 자리를 넘길 수만 있다"),
-              ("헤더", "`<memory>` (C++11)")],
-       lib="C++ 표준 라이브러리"),
-    box("ex", "예시: `fclose`로 놓아야 하는 `FILE*`", [
-        code(r"""
-struct FileCloser
+    h3("5.4", "결정: 정리를 부르는 주체"),
+    p("이 강이 끝났을 때 `main`의 모양이다. `Shutdown()`을 부르는 줄의 자리가 정할 것이다."),
+    code(r"""
+int main( void )
 {
-    void operator()( std::FILE* f ) const { std::fclose( f ); }
-};
+    GEngine& engine = GEngine::Get();
 
-// fclose runs when `file` goes out of scope
-std::unique_ptr<std::FILE, FileCloser> file( std::fopen( "a.txt", "r" ) );
-""", title="unique_ptr with a custom deleter", tag="syntax"),
-        p("`fopen`으로 연 파일은 `delete`가 아니라 `fclose`로 닫아야 한다. 둘째 템플릿 인자에 “닫는 방법”을 타입으로 "
-          "넘기면 `unique_ptr`가 그 방법으로 놓는다. `fopen`이 실패해 `nullptr`이 들어왔다면 삭제자는 불리지 않는다. "
-          "창도 `delete`가 아닌 함수로 놓는 자원이라는 점에서 같다."),
+    if ( /* Init failed */ )
+    {
+        // The reason has already been reported. Is anything left to clean up here?
+        return EXIT_FAILURE;
+    }
+
+    engine.Run();
+    engine.Shutdown();      // or does Run() / the destructor do this? (5.4)
+}
+""", title="main() when this lesson is done (names are examples)", tag="usage"),
+    box("decide", None, [
+        table([30, 70], ["부르는 주체", "얻는 것과 내주는 것"], [
+            ["`main`이 `Run()` 뒤에 직접", "정리가 일어나는 때가 코드에 보인다. `Run()`과 정리 사이에 Client가 엔진을 더 쓸 "
+                                          "수 있다. 부르는 것을 잊을 수 있다"],
+            ["`Run()`의 끝", "잊을 수 없다. `Run()`이 돌아온 뒤에는 엔진을 쓸 수 없고, `Run()`을 부르지 않고 끝나는 길은 "
+                            "따로 챙겨야 한다"],
+            ["`~GEngine()`", "잊을 수 없다. 불리는 때가 `main`이 끝난 뒤이고, 다른 정적 객체와의 순서를 알 수 없다 (5.2절)"],
+        ], cell_cls=["lab", ""], compact=True),
+        p("따져 볼 것: `Run()` 뒤에 Client가 엔진을 더 쓸 일이 있는가? 부르는 것을 잊었을 때 무슨 일이 생기는가? "
+          "**막히면 `main`이 `Run()` 뒤에 직접 부른다.** 완성 코드도 그렇다."),
     ]),
-    p("주의할 것이 하나 있다. 멤버는 선언한 순서로 만들어지고 그 반대로 파괴된다. 주인 객체를 멤버로 두면 정리 순서가 "
-      "선언 순서에 묶이고, 정적 객체의 멤버라면 그 시점은 `main`이 끝난 뒤다 (4.3절). 그 전에 놓으려면 `reset()`을 "
-      "직접 불러야 한다."),
+    mission(6, "종료 경로를 잇는다",
+            "닫기 단추로 끝내도 `Esc`로 끝내도 같은 정리 코드를 한 번 지나가게 한다.", [
+        ("`Run()`이 돌아온 뒤에 정리가 불린다. 부르는 주체는 5.4절에서 고른 대로다. 미션 4에서 확인하려고 넣은 호출은 "
+         "그에 맞게 남기거나 지운다", "닫기 단추로 끝내면 정리 코드의 중단점에 한 번 걸린다"),
+        ("엔진에 루프를 끝내 달라고 요청하는 함수를 만든다 (3.5절의 `RequestQuit`, 이름은 예시). 깃발만 바꾸고 창과 "
+         "GLFW는 건드리지 않는다", "부르면 그 프레임이 끝난 뒤 `Run()`이 돌아온다"),
+        ("Client의 `cbUpdate`에서 `Esc`가 눌린 순간 그 함수를 부른다", "`Esc`로 끝내도 같은 중단점에 한 번 걸린다"),
+    ], ["`EKey::Escape`는 이미 있다(`Engine/Enum/InputKeys.h`).",
+        "요청 함수는 깃발만 바꾼다. 창과 GLFW는 루프가 끝난 뒤 정리 코드가 되돌린다 (5.1절)."]),
 
-    h3("5.2", "빌려 쓰는 포인터"),
-    p("`GetMainWindow()`와 `GetInputManager()`는 날 포인터를 돌려준다. 받은 쪽은 주인이 아니라 빌려 쓰는 쪽이다. "
-      "주인이 자원을 놓은 뒤에도 그 포인터를 들고 있으면 죽은 메모리를 가리키는 댕글링 포인터가 된다. 그래서 정리 "
-      "함수는 놓은 포인터를 `nullptr`로 돌려놓는 일까지 해야 한다. `nullptr`은 검사할 수 있지만 댕글링 포인터는 "
-      "검사할 방법이 없다."),
+    chapter_summary("5.5", [
+        ("스위치", "루프 조건에 든 것 하나하나가 스위치다. 창의 닫기 깃발은 사용자가, `_is_running`은 엔진이 바꾼다"),
+        ("요청", "끝내 달라는 함수는 깃발만 바꾼다. 되돌리는 일은 루프가 끝난 뒤의 정리 코드가 한다"),
+        ("소멸자", "정적 객체의 소멸자는 `main`이 끝난 뒤에, 미리 알 수 없는 순서로 불린다"),
+        ("끝나는 길", "`main`에서 `return`하는 길만 `Run()` 뒤의 코드를 지난다. 정리 코드는 반드시 불리는 것이 아니다"),
+    ], answer="루프 조건의 스위치가 꺼지면 `Run()`이 돌아오고, 그 뒤에 정리가 한 번 불린다. 잃으면 안 되는 것은 정리를 "
+              "기다리지 않고 그때그때 해 둔다.", question=5),
+], lead="질문 5. 루프는 어떻게 끝나고, 정리는 누가 부르는가?")
 
-    h3("5.3", "값 초기화"),
+ch6 = chapter(6, "넘어온 것을 처리하고 마무리한다", [
+    chapter_head("만들 때의 값이 우연에 기대지 않게 초기값을 적고, 앞 강에서 넘어온 작은 정리를 한 뒤 커밋한다.",
+                 "기본 초기화와 값 초기화, 앞 강에서 넘어온 항목 아홉, 완료 기준",
+                 "초기값을 적는다(미션 7). 작은 정리를 하고 묶는다(미션 8)"),
+    h3("6.1", "값 초기화: 배열은 왜 0으로 시작했는가"),
+    p("정리한 뒤에 다시 초기화해도, 객체를 다른 표기로 만들어도 엔진은 같은 상태에서 시작해야 한다. 1-3강에서 만든 입력 "
+      "상태 배열 둘에는 초기값이 적혀 있지 않다. 그런데도 지금까지 문제없이 돌았다. 그 이유부터 본다."),
     p("C++에서 객체를 만드는 표기는 여럿이고, 표기에 따라 기본 타입 멤버가 0으로 시작하기도 하고 정해지지 않은 값으로 "
       "시작하기도 한다."),
     code(r"""
@@ -602,7 +780,7 @@ PadCtor c{};    // the written constructor runs, nothing is zeroed:  c.keys = { 
           "`std::array<bool, 4>`는 `bool` 넷을 그대로 담은 구조체라서 스스로 0으로 채워 주는 생성자가 없다. 빈 채로 "
           "시작하는 `std::vector`와 다른 점이다."),
     ]),
-    keep(h4("시작 코드에서 확인할 것 (14장)"),
+    keep(h4("시작 코드에서 확인할 것 (11장)"),
     table([33, 27, 40], CHECK_HEADER, [
         ["두 배열의 선언에 초기값이 있는가", "`MInputManager`의 `_current_keys`, `_previous_keys`",
          "없다면 배열의 처음 내용은 객체를 만드는 표기에 달려 있다"],
@@ -619,82 +797,18 @@ PadCtor c{};    // the written constructor runs, nothing is zeroed:  c.keys = { 
     p("배열에 초기값을 적지 않았는데 0으로 시작하고 있다면 두 가지 우연이 겹친 결과다. `make_unique`가 `new T()`로 값 "
       "초기화를 하고, 생성자가 손으로 쓴 것이 아니라서 값 초기화가 멤버를 먼저 0으로 채운다. 생성자에 본문을 주는 "
       "순간(셋째 줄) 0으로 채우는 단계가 사라진다. 초기값이 만드는 방법에 달려 있으면 안 된다. 멤버 선언에 초기값을 "
-      "적어 두면 어떤 표기로 만들어도 같은 값으로 시작한다. 1-1강 8.3절의 `_main_window = nullptr`가 이미 그렇게 하고 있다."),
-    box("ue", None,
-        "UE에서 주인을 정하는 것은 GC다. `UPROPERTY()`가 붙은 `UObject*`(UE5에서는 `TObjectPtr`)는 참조로 세어져 "
-        "살아남고, 붙지 않은 날 포인터는 GC가 모르는 빌린 포인터라 대상이 수거되면 댕글링이 된다. `UObject`가 아닌 "
-        "것은 `TUniquePtr`·`TSharedPtr`로 주인을 적는다. “이 포인터는 주인인가”를 묻는 습관은 같다."),
-], lead="정리하려면 먼저 누가 무엇을 들고 있는지 알아야 한다. 그리고 만들 때의 값이 우연에 기대고 있지 않은지 본다.")
+      "적어 두면 어떤 표기로 만들어도 같은 값으로 시작한다. 1-1강의 `_main_window = nullptr`가 이미 그렇게 하고 있다."),
+    mission(7, "초기값을 적는다",
+            "멤버가 어떤 값으로 시작하는지가 객체를 만드는 표기에 달려 있지 않게 한다.", [
+        ("6.1절 표의 “볼 자리” 칸마다 시작 코드의 파일과 줄 번호를 적는다", "빈 칸이 없다"),
+        ("`_current_keys`와 `_previous_keys`의 선언에 초기값을 적는다", "두 선언에 초기값이 보인다"),
+        ("`GEngine`과 `MInputManager`의 멤버 선언을 전부 훑는다", "초기값 없는 기본 타입 멤버와 포인터 멤버가 없다"),
+    ], ["멤버 선언에 초기값을 적는 일은 1-1강의 `_main_window`에서 이미 했다. `std::array`에는 6.1절 문법 블록의 "
+        "중괄호가 통한다."]),
 
-ch6 = chapter(6, "설계", [
-    h3("6.1", "파일 배치와 완성된 뒤의 모습"),
-    tree("""
-Engine/
-├── Core/
-│   ├── EngineCore.h  #new declarations: shutdown, quit request
-│   └── EngineCore.cpp  #checks in Init(), error callback, shutdown body
-└── Manager/
-    ├── InputManager.h  #initial values
-    └── InputManager.cpp
-Client/
-└── main.cpp  #what happens after Init() fails, and after Run() returns
-"""),
-    code(r"""
-int main( void )
-{
-    GEngine& engine = GEngine::Get();
-
-    if ( /* Init failed */ )
-    {
-        // The reason has already been reported. Is anything left to clean up here?
-        return EXIT_FAILURE;
-    }
-
-    engine.Run();
-    engine.Shutdown();      // or does Run() / the destructor do this? (6.2)
-}
-""", title="main() when this lesson is done (names are examples)", tag="usage"),
-
-    keep(h3("6.2", "결정할 것"),
-    table([22, 38, 40], ["결정", "선택지", "따져 볼 것"], [
-        ["`Init`이 실패를 알리는 방식", "`bool` / 원인별 `InitErrorCode` / 예외",
-         "2.4절의 표. `main`이 원인에 따라 다르게 할 일이 있는가. 엔진 전체의 정책은 1-6강에서 정한다"],
-        ["이유를 찍는 곳", "`Init` 안 / 오류 콜백 / `main`", "같은 실패가 두 번 찍히지 않는가. 가장 자세한 정보는 누가 가지고 있는가"],
-        ["찍는 수단", "로그 매크로 (1-5강을 끝냈다면) / `std::cerr`", "`std::cerr`로 가면 1-5강의 미션 7에서 함께 바꾼다"],
-        ["반쯤 된 초기화 되돌리기", "분기마다 직접 / 정리 함수 하나 / RAII", "3.1절의 표. 단계가 늘어날 것을 생각한다"],
-        ["정리를 부르는 주체", "`main`이 명시적으로 / `Run()`의 끝 / `~GEngine()`",
-         "4.3절. `Run()` 뒤에 Client가 엔진을 더 쓸 일이 있는가. 잊었을 때 무슨 일이 생기는가"],
-        ["창 핸들을 드는 방법", "날 포인터와 수동 해제 (지금) / `unique_ptr`와 삭제자", "5.1절의 그림. 순서를 손으로 쥘 것인가, 선언 순서에 맡길 것인가"],
-        ["루프를 끝내는 스위치", "`_is_running`을 끄는 함수 / `glfwSetWindowShouldClose` / 둘 다",
-         "4.1절. 깃발이 둘이면 “끝났는가”를 묻는 곳도 둘이 된다"],
-    ], cell_cls=["lab", "", ""], compact=True)),
-    box("decide", None,
-        "일곱 가지에 정답은 없다. 미션 전에 행마다 하나를 고르고 이유를 한 줄씩 적어 둔다. 1-5강 6.2절의 여섯째 결정"
-        "(`GLogger`의 `Init`·`Shutdown`을 부르는 곳)도 다섯째 행과 같이 정한다. Logger는 엔진보다 먼저 켜지고 "
-        "나중에 꺼져야 엔진의 처음과 끝을 적을 수 있다."),
-
-    h3("6.3", "선언 스케치"),
-    code(r"""
-class GEngine
-{
-public:
-    // What does the caller learn from the result: yes/no only, or the reason too?
-    // Should ignoring the result be a compile warning?
-    InitErrorCode Init( /* same parameters as now */ );
-
-    void Shutdown();        // Safe to call twice? Safe to call after a failed Init()?
-                            // Can Init() be called again afterwards?
-    void RequestQuit();     // Name is an example. Who calls this, and from where?
-
-private:
-    // Which members does Shutdown() reset, and in which order?
-    // What tells Shutdown() how far Init() got?
-};
-""", title="Engine/Core/EngineCore.h", tag="sketch"),
-
-    keep(h3("6.4", "함께 넘어온 작은 정리"),
-    p("앞 강들이 이 강으로 넘긴 것 가운데 주제 밖의 항목이다 (1.3절). 미션 8에서 다룬다. “볼 자리”는 함수 이름이나 "
-      "설정 이름이다."),
+    keep(h3("6.2", "함께 넘어온 작은 정리"),
+    p("앞 강들이 한 번에 한 주제만 다루려고 이 강으로 넘긴 것 가운데, 다섯 질문에 들지 않는 항목이다. 미션 8에서 "
+      "다룬다. “볼 자리”는 함수 이름이나 설정 이름이다."),
     table([21, 27, 52], ["항목", "볼 자리", "생각할 것"], [
         Group("루프 (1-2강)"),
         ["첫 프레임의 dt", "`Run()`에서 시각을 처음 재는 곳", "첫 dt가 한 프레임 분량이 되려면 루프 직전에 무엇을 해 두는가"],
@@ -717,7 +831,7 @@ private:
        fails="현재 컨텍스트가 없으면 `GLFW_NO_CURRENT_CONTEXT` 오류가 난다. `glfwMakeContextCurrent()` 뒤에 불러야 한다",
        notes=[("부르지 않으면", "GLFW는 컨텍스트를 만들 때 이 값을 건드리지 않는다. 플랫폼과 드라이버의 기본값을 따른다"),
               ("주의", "드라이버가 요청을 따르지 않을 수 있다. 그래픽 제어판에서 수직 동기를 강제로 켜거나 끈 경우가 그렇다"),
-              ("기본 설명", "1-2강 5.2절")],
+              ("기본 설명", "1-2강")],
        lib="GLFW 3.4"),
     box("ex", "예시: 60Hz 모니터에서의 스왑 간격", [
         table([14, 38, 22, 26], ["`interval`", "`glfwSwapBuffers`가 하는 일", "프레임 수의 상한", "한 프레임의 dt"], [
@@ -728,86 +842,16 @@ private:
         p("144Hz 모니터라면 같은 1이 초당 144가 된다. 상한이 모니터에 달려 있으므로 값을 엔진이 정해 버릴지, `Init`을 "
           "부르는 쪽이 고르게 할지가 결정할 거리다."),
     ]),
+    mission(8, "작은 정리를 하고 묶는다",
+            "넘어온 항목마다 지금 할지 미룰지를 정하고, 시험하려고 바꿔 둔 것을 되돌린 뒤 커밋한다.", [
+        ("6.2절 표의 아홉 항목 옆에 “지금”이나 “미룸”을 적는다. 전부 할 필요는 없다", "아홉 칸이 채워져 있다"),
+        ("“지금”이라고 적은 항목만 처리한다", "항목마다 6.2절의 “생각할 것”에 답이 적혀 있다"),
+        ("9.9 요청과 뒤집은 GLAD 조건을 원래대로 돌린다", "창이 정상으로 뜬다"),
+        ("네 결정(2.5절의 둘, 4.3절, 5.4절)마다 고른 것과 이유를 한 줄씩 적는다", "네 줄이 채워져 있다"),
+        ("6.3절의 일곱 줄을 확인하고 커밋한다", "6.3절의 일곱 줄이 모두 맞다"),
+    ], ["프로젝트 설정 셋은 코드와 다른 커밋으로 나누면 나중에 되짚기 쉽다."]),
 
-    h3("6.5", "이 강에서 하지 않는 것"),
-    table([30, 70], ["미루는 것", "이유"], [
-        ["엔진 전체의 오류 정책", "오류 코드와 예외 중 무엇을 규칙으로 삼을지는 1-6강이다. 여기서는 `Init` 하나만 정한다"],
-        ["조건이 깨지면 그 자리에서 멈추기", "assert는 1-6강이다. 이 강의 실패는 “일어날 수 있는 일”이고 assert는 “일어나면 안 되는 일”을 다룬다"],
-        ["창을 클래스로 떼어 내기", "`GEngine`에서 GLFW를 분리하는 일은 3-2강이다. 지금은 `GEngine`이 창의 주인이다"],
-        ["GL 객체의 정리", "아직 GL 객체를 만들지 않는다. 순서를 지킬 자리만 만들어 둔다"],
-    ], cell_cls=["lab", ""]),
-], lead="만드는 함수는 둘이고(`Shutdown`, 루프를 끝내는 요청), 나머지는 이미 있는 `Init`과 `main`을 고치는 일이다.")
-
-ch7 = chapter(7, "구현 미션", [
-    steps([
-        ("시작 코드를 읽고 GLFW 오류 콜백을 단다",
-         "할 일은 둘이다. (가) 14장의 `Init`, `Run`, `main`을 읽고 1.1절·1.2절·5.1절·5.3절의 표 넷을 채운다. “볼 자리”마다 "
-         "실제 파일과 줄을 적는다. (나) GLFW가 오류를 낼 때마다 오류 코드와 설명을 한 줄로 찍는 함수를 만들어 단다. "
-         "**통과:** `Init`에 OpenGL 9.9를 요청하면 그 줄이 찍힌다.",
-         ["콜백은 `this`가 없는 함수여야 한다. 1-3강의 `cbSetKey`가 같은 종류였다.",
-          "콜백이 불리지 않으면 다는 위치를 본다. 무엇보다 먼저여야 하는가 (2.3절 카드의 “부르는 순서”)."]),
-        ("세 호출의 결과를 확인한다",
-         "`glfwInit`, `glfwCreateWindow`, `gladLoadGLLoader` 가운데 하나라도 실패하면 `Init`은 다음 줄로 가지 않고 그 "
-         "자리에서 실패를 돌려준다. **통과:** 9.9를 요청하면 창 생성 다음 줄에 건 중단점에 걸리지 않는다. GLAD 분기는 "
-         "조건을 잠깐 뒤집어 지나가 본다.",
-         ["2.1절 표의 둘째 칸이 확인할 값이다.",
-          "뒤집은 조건은 미션 5에서 다시 쓰고 미션 8에서 되돌린다."]),
-        ("이유를 호출한 쪽에 전한다",
-         "`main`은 `Init`의 결과를 보고, 실패면 `Run()`을 부르지 않고 0이 아닌 종료 코드로 끝난다. 세 단계 가운데 "
-         "어디서 실패했는지가 화면에 찍힌다. `Init`의 결과를 버린 호출에는 컴파일러가 경고한다. 방식은 6.2절의 "
-         "첫째 〜 셋째 결정으로 정한다. **통과:** 9.9를 요청하면 이유가 한 번만 찍히고 종료 코드가 0이 아니다.",
-         ["반환값을 버린 호출을 컴파일러가 잡게 하는 표시는 2.4절에 있다.",
-          "같은 실패가 두 번 찍히면 콜백과 `Init` 중 누가 무엇을 말할지 나눈다."]),
-        ("`Shutdown()`을 만든다",
-         "창을 파괴하고 GLFW를 끝내는 일을 `Shutdown()` 한 곳에 모은다. 4.2절 표에 되돌리는 순서를 직접 적고 그 "
-         "순서대로 구현한다. 되돌린 뒤에는 멤버를 아무것도 들지 않은 상태로 돌려놓아, 다시 불리면 아무 일도 하지 "
-         "않게 한다. **통과:** `Shutdown()`을 연달아 두 번 불러도 오류 콜백에 아무것도 찍히지 않는다.",
-         ["되돌린 뒤 멤버에 무엇을 남겨야 다음 호출이 “이미 되돌렸다”를 아는가 (3.1절의 예시, 5.2절).",
-          "`unique_ptr`를 수명이 끝나기 전에 비우는 멤버 함수는 5.1절의 카드에 있다."]),
-        ("실패한 `Init`이 뒷정리를 한다",
-         "`Init`은 실패를 돌려주기 전에 그때까지 만든 것을 되돌린다. 창 생성에서 실패하면 GLFW를, GLAD에서 실패하면 "
-         "창과 GLFW를 되돌린다. 방법은 6.2절의 넷째 결정이다. **통과:** 미션 2의 뒤집은 조건으로 실행하면 "
-         "`glfwDestroyWindow`와 `glfwTerminate`에 건 중단점에 한 번씩 걸린 뒤 끝난다.",
-         ["`glfwInit()`이 실패한 분기에는 되돌릴 것이 없다 (4.2절 `glfwTerminate` 카드의 “부르는 순서”)."]),
-        ("종료 경로를 잇는다",
-         "`Run()`이 돌아온 뒤 정리가 불리게 한다. 누가 부르는가는 6.2절의 다섯째 결정이다. 엔진에 루프를 끝내 달라고 "
-         "요청하는 함수를 만들고, Client에서 `Esc`를 누르면 그 함수를 부른다. **통과:** 닫기 단추로 끝내도 `Esc`로 "
-         "끝내도 같은 정리 코드를 한 번 지나간다.",
-         ["`EKey::Escape`는 이미 있다(`Engine/Enum/InputKeys.h`).",
-          "요청 함수는 깃발만 바꾼다. 창과 GLFW는 루프가 끝난 뒤 정리 코드가 되돌린다 (4.1절)."]),
-        ("초기값을 적는다",
-         "`MInputManager`의 두 배열 선언에 초기값을 적는다. `GEngine`과 `MInputManager`의 다른 멤버도 훑어, 초기값 없는 "
-         "멤버가 남지 않게 한다. **통과:** 두 배열의 선언에 초기값이 보인다.",
-         ["멤버 선언에 초기값을 적는 일은 1-1강 8.3절의 `_main_window`에서 이미 했다. `std::array`에는 5.3절 문법 "
-          "블록의 중괄호가 통한다."]),
-        ("작은 정리를 하고 묶는다",
-         "6.4절 표의 아홉 항목마다 “지금 한다”와 “미룬다” 중 하나를 적고, 지금 하기로 한 것만 처리한다. 전부 할 "
-         "필요는 없다. 9.9와 뒤집은 조건을 되돌린다. **통과:** 9장의 일곱 줄을 확인하고 커밋했다.",
-         ["프로젝트 설정 셋은 코드와 다른 커밋으로 나누면 나중에 되짚기 쉽다."]),
-    ]),
-], lead="한 단계가 끝날 때마다 빌드해서 눈으로 확인한다. 단계마다 “통과”에 적힌 것이 보이면 다음으로 간다. 힌트는 "
-        "막혔을 때 위에서부터 하나씩만 본다. 무엇을 하라는 것인지 그래도 분명하지 않으면 맨 뒤 13장에 단계별로 "
-        "풀어 적은 목록이 있다.", pb=True)
-
-ch8 = chapter(8, "흔한 함정", [
-    table([30, 40, 30], ["증상", "원인", "확인 방법"], [
-        ["오류 콜백이 한 번도 불리지 않는다", "`glfwInit()` 뒤에 달았다. 초기화 실패는 이미 지나간 뒤다. 또는 실패가 실제로 "
-                                  "나지 않았다", "9.9를 요청해 본다"],
-        ["끝날 때 `GLFW_NOT_INITIALIZED` 오류가 찍힌다", "`glfwTerminate()` 뒤에 GLFW 함수를 불렀다. 순서가 "
-                                                       "뒤집혔거나 정리가 두 번 불렸다", "정리 함수에 중단점을 걸고 호출 순서를 본다"],
-        ["창을 닫을 때 접근 위반으로 죽는다", "파괴한 창의 포인터를 다시 썼다. 포인터를 `nullptr`로 돌려놓지 않았다",
-         "죽은 줄에서 `_main_window`의 값을 본다"],
-        ["실패했는데 창이 잠깐 떴다 사라진다", "정상이다. 창이 만들어진 뒤의 단계에서 실패했다", "어느 단계의 실패인지 찍힌 이유를 읽는다"],
-        ["콘솔 창을 닫으면 정리 코드가 불리지 않는다", "`main`으로 돌아오지 않는 종료다 (4.4절)", "GLFW 창의 닫기 단추로 닫아 비교한다"],
-        ["`main`이 실패를 돌려줬는데 종료 코드가 `0xffffffff`로 보인다", "`-1`을 돌려주었다. 종료 코드는 32비트 값으로 "
-                                                                "표시된다 (2.4절의 예시)", "출력 창의 마지막 줄"],
-        ["`glfwSwapInterval`을 불렀는데 프레임 수가 그대로다", "컨텍스트를 연결하기 전에 불렀다. 또는 드라이버 설정이 요청을 덮어쓴다",
-         "오류 콜백에 `GLFW_NO_CURRENT_CONTEXT`가 찍혔는지 본다"],
-        ["정리한 뒤의 마지막 로그가 파일에 없다", "Logger를 엔진보다 먼저 닫았다 (1-5강을 끝낸 경우)", "닫는 순서를 본다"],
-    ], compact=True),
-], lead="증상에서 거꾸로 찾는 표다.")
-
-ch9 = chapter(9, "완료 기준", [
+    keep(h3("6.3", "완료 기준"),
     checklist([
         "OpenGL 9.9를 요청하면 창이 뜨지 않고, GLFW가 준 이유가 보이고, 종료 코드가 0이 아니다.",
         "GLAD 분기를 억지로 지나가게 하면 창과 GLFW가 정리된 뒤에 끝난다.",
@@ -815,16 +859,16 @@ ch9 = chapter(9, "완료 기준", [
         "정리 함수를 연달아 두 번 불러도 오류가 찍히지 않는다.",
         "`Engine/`에서 `glfwTerminate`를 검색하면 정리 코드에서만 나온다. `glfwInit();`처럼 결과를 버리는 줄은 없다.",
         "`Engine/Manager/InputManager.h`의 두 배열에 초기값이 적혀 있다.",
-        "6.2절의 일곱 가지에 대해 고른 것과 이유가 적혀 있고, 9.9와 뒤집은 조건을 되돌린 뒤 커밋했다.",
-    ]),
+        "네 결정(2.5절의 둘, 4.3절, 5.4절)에 고른 것과 이유가 적혀 있고, 9.9와 뒤집은 조건을 되돌린 뒤 커밋했다.",
+    ])),
     console(Raw(
         '<span class="err">GLFW error 0x00010007</span>: <span class="dim">(GLFW가 주는 설명 문장)</span>\n'
         '<span class="err">Engine init failed</span>: window creation\n'
         '<span class="dim">... Client.exe exited with code 1 (0x1)</span>'
     ), title="9.9를 요청했을 때 기대하는 출력 (형식과 문구는 예시. 오류 코드는 실제로 나온 값을 적어 둔다)"),
-], lead="전부 눈이나 검색으로 확인할 수 있는 조건이다.")
+], lead="다섯 질문에 들지 않은 것을 처리하고, 만든 것을 한 번에 확인해 묶는다.", pb=True)
 
-ch10 = chapter(10, "생각해 볼 질문", [
+ch7 = chapter(7, "확인 질문", [
     exgroup("A", "코드를 쓰지 않고 답하시오", "한두 문장으로, 이유까지"),
     qlist([
         "세 호출 가운데 GLAD만 확인하는 1-1강의 `Init`에서 `glfwInit()`이 실패했다. `Init`은 어디에서 무엇을 "
@@ -839,32 +883,116 @@ ch10 = chapter(10, "생각해 볼 질문", [
         "Client가 `GetMainWindow()`로 받은 포인터를 변수에 넣어 두었다. `Shutdown()` 뒤에 그 변수를 쓰면 어떻게 되는가? "
         "`Shutdown()`이 `_main_window`를 `nullptr`로 돌려놓으면 이 문제가 풀리는가?",
     ], lines=3),
-], lead="답을 보기 전에 소리 내어 설명해 본다. 막히는 문항이 다시 읽을 장이다.", pb=True)
+], lead="답을 보기 전에 한두 문장으로, 이유까지 적어 본다. 막히는 문항이 다시 읽을 장이다.", pb=True)
 
-ch11 = chapter(11, "해설", [
-    answers("질문 A", [
+ch8 = chapter(8, "해설", [
+    answers("확인 질문", [
         ("GLAD를 확인하는 분기에서 `InitErrorCode::Fail`을 돌려준다. `main`은 구별할 수 없다.",
          "실패를 확인하는 곳이 그 분기 하나뿐이라 앞의 실패도 거기까지 흘러가 같은 값이 된다. 구별하려면 단계마다 "
-         "확인하고, 값이나 메시지로 원인을 따로 전해야 한다. (2.2절, 2.4절)"),
+         "확인하고, 값이나 메시지로 원인을 따로 전해야 한다. (1.3절, 2.2절)"),
         ("프로세스가 끝나면서 운영체제가 회수한다.",
-         "넣는 이유는 1.2절의 셋 중에서 고른다. 운영체제가 해 주지 않는 일(flush, 감마 복원)이 있고, 순서가 "
-         "필요한 자원이 곧 생기고, 프로세스가 끝나지 않은 채 다시 초기화하는 경우가 있다. (1.2절, 3장)"),
+         "넣는 이유는 3.1절의 셋 중에서 고른다. 운영체제가 해 주지 않는 일(flush, 감마 복원)이 있고, 순서가 "
+         "필요한 자원이 곧 생기고, 프로세스가 끝나지 않은 채 다시 초기화하는 경우가 있다. (3.1절, 4장)"),
         ("창은 `glfwTerminate()`가 이미 파괴했다. 뒤의 호출은 죽은 포인터를 넘기고 `GLFW_NOT_INITIALIZED` 오류를 낸다.",
          "`glfwTerminate()`는 남은 창을 모두 파괴하고, 그 뒤의 GLFW 함수는 초기화되지 않았다는 오류를 낸다. "
-         "기대는 쪽(창)을 먼저, 기대어지는 쪽(GLFW)을 나중에 되돌려야 한다. (4.2절)"),
+         "기대는 쪽(창)을 먼저, 기대어지는 쪽(GLFW)을 나중에 되돌려야 한다. (3.3절)"),
         ("정해지지 않은 값이 들어 있다. 바꾸기 전에는 값 초기화가 멤버를 먼저 0으로 채웠다.",
          "`make_unique`의 값 초기화는 생성자가 손으로 쓴 것이 아니면 0으로 채운 뒤 생성자를 부르고, 본문을 직접 준 "
-         "생성자이면 채우지 않고 생성자만 부른다. 멤버에 초기값을 적으면 어느 쪽이든 같아진다. (5.3절)"),
+         "생성자이면 채우지 않고 생성자만 부른다. 멤버에 초기값을 적으면 어느 쪽이든 같아진다. (6.1절)"),
         ("`main`이 끝난 뒤, 정적 객체가 파괴될 때 불린다.",
          "`std::abort()`나 접근 위반으로 죽을 때, 콘솔 창을 닫아 프로세스가 끝날 때는 불리지 않는다. 불리는 경우에도 "
-         "다른 정적 객체(`GLogger`)가 먼저 사라졌을 수 있다. (4.3절, 4.4절)"),
+         "다른 정적 객체가 먼저 사라졌을 수 있다. (5.2절, 5.3절)"),
         ("죽은 창을 가리키는 댕글링 포인터를 쓰게 된다. 풀리지 않는다.",
          "`nullptr`로 돌려놓는 것은 `GEngine` 안의 멤버 하나다. Client가 복사해 둔 값은 그대로다. 빌린 포인터는 "
-         "오래 들고 있지 않고 필요할 때마다 주인에게 다시 묻는 것이 규칙이다. (5.2절)"),
+         "오래 들고 있지 않고 필요할 때마다 주인에게 다시 묻는 것이 규칙이다. (3.4절)"),
     ]),
 ])
 
-ch12 = glossary_chapter(12, [
+ch9 = chapter(9, "참고", [
+    table([12, 52, 36], ["절", "내용", "이럴 때 본다"], [
+        ["9.1", "증상에서 거꾸로 찾기", "미션이 막혔을 때"],
+        ["9.2", "생성자가 아니라 `Init`인 이유", "창을 왜 생성자에서 만들지 않는지 궁금할 때"],
+        ["9.3", "창을 `unique_ptr`로 들기", "3.2절에서 정해 둔 날 포인터 말고 다른 방법을 보고 싶을 때"],
+        ["9.4", "언리얼과 다른 그래픽 API에서는", "같은 문제를 다른 곳에서 어떻게 푸는지 볼 때"],
+        ["9.5", "이 강에서 하지 않는 것", "더 해 보고 싶은 것이 뒤의 어느 강에 있는지 볼 때"],
+    ], cell_cls=["lab", "", ""], compact=True),
+
+    h3("9.1", "증상에서 거꾸로 찾기"),
+    table([30, 40, 30], ["증상", "원인", "확인 방법"], [
+        ["오류 콜백이 한 번도 불리지 않는다", "`glfwInit()` 뒤에 달았다. 초기화 실패는 이미 지나간 뒤다. 또는 실패가 실제로 "
+                                  "나지 않았다", "9.9를 요청해 본다"],
+        ["끝날 때 `GLFW_NOT_INITIALIZED` 오류가 찍힌다", "`glfwTerminate()` 뒤에 GLFW 함수를 불렀다. 순서가 "
+                                                       "뒤집혔거나 정리가 두 번 불렸다", "정리 함수에 중단점을 걸고 호출 순서를 본다"],
+        ["창을 닫을 때 접근 위반으로 죽는다", "파괴한 창의 포인터를 다시 썼다. 포인터를 `nullptr`로 돌려놓지 않았다",
+         "죽은 줄에서 `_main_window`의 값을 본다"],
+        ["실패했는데 창이 잠깐 떴다 사라진다", "정상이다. 창이 만들어진 뒤의 단계에서 실패했다", "어느 단계의 실패인지 찍힌 이유를 읽는다"],
+        ["콘솔 창을 닫으면 정리 코드가 불리지 않는다", "`main`으로 돌아오지 않는 종료다 (5.3절)", "GLFW 창의 닫기 단추로 닫아 비교한다"],
+        ["`main`이 실패를 돌려줬는데 종료 코드가 `0xffffffff`로 보인다", "`-1`을 돌려주었다. 종료 코드는 32비트 값으로 "
+                                                                "표시된다 (2.4절의 예시)", "출력 창의 마지막 줄"],
+        ["`glfwSwapInterval`을 불렀는데 프레임 수가 그대로다", "컨텍스트를 연결하기 전에 불렀다. 또는 드라이버 설정이 요청을 덮어쓴다",
+         "오류 콜백에 `GLFW_NO_CURRENT_CONTEXT`가 찍혔는지 본다"],
+    ], compact=True),
+
+    h3("9.2", "생성자가 아니라 Init인 이유"),
+    p("`GEngine`은 객체를 만드는 일(생성자)과 쓸 수 있게 준비하는 일(`Init`)이 나뉘어 있다. 2단계 초기화다. "
+      "함수 안의 `static`으로 만드는 싱글턴은 생성자에 인자를 넘기기 어렵고, 생성자는 값을 돌려줄 수 없어서 실패를 "
+      "알리려면 예외밖에 없다. `Init`으로 빼면 인자와 반환값이 생긴다. 대가는 “만들어졌지만 아직 쓸 수 없는 상태”가 "
+      "생긴다는 것이다. `Init` 전과 `Shutdown` 뒤가 그 상태다."),
+    box("ue", None,
+        "UE도 같은 모양이다. 엔진 루프는 `FEngineLoop::PreInit()` → `Init()` → `Tick()` → `Exit()`으로 나뉘고, 모듈은 "
+        "`StartupModule()`과 `ShutdownModule()`을 짝으로 가진다. 액터의 `BeginPlay()`·`EndPlay()`도 생성자·소멸자와 따로 있는 "
+        "2단계다. 생성자에서 하면 안 되는 일을 `BeginPlay`로 미루던 이유가 여기 있다."),
+    box("cs", None,
+        "RAII(자원 획득은 초기화)는 자원의 수명을 객체의 수명에 묶는 C++의 기본 기법이다. 함수가 어떤 길로 빠져나가든 "
+        "지역 객체의 소멸자는 불린다는 보장에 기댄다. C에는 소멸자가 없어서 `goto cleanup;`으로 정리 코드를 한곳에 "
+        "모은다. 전공서의 생성자·소멸자, 스마트 포인터 장과 닿는다."),
+
+    h3("9.3", "창을 unique_ptr로 들기"),
+    p("3.2절은 창 핸들을 날 포인터로 두기로 했다. 다른 방법은 주인이라는 사실을 타입에 적는 것이다. `unique_ptr`의 둘째 "
+      "템플릿 인자(3.2절의 카드)에 창을 파괴하는 삭제자를 준다."),
+    FIG_OWNER,
+    box("ex", "예시: `fclose`로 놓아야 하는 `FILE*`", [
+        code(r"""
+struct FileCloser
+{
+    void operator()( std::FILE* f ) const { std::fclose( f ); }
+};
+
+// fclose runs when `file` goes out of scope
+std::unique_ptr<std::FILE, FileCloser> file( std::fopen( "a.txt", "r" ) );
+""", title="unique_ptr with a custom deleter", tag="syntax"),
+        p("`fopen`으로 연 파일은 `delete`가 아니라 `fclose`로 닫아야 한다. 둘째 템플릿 인자에 “닫는 방법”을 타입으로 "
+          "넘기면 `unique_ptr`가 그 방법으로 놓는다. `fopen`이 실패해 `nullptr`이 들어왔다면 삭제자는 불리지 않는다. "
+          "창도 `delete`가 아닌 함수로 놓는 자원이라는 점에서 같다."),
+    ]),
+    p("이 방법을 쓰면 창이 파괴되는 때가 멤버의 선언 순서와 `reset()` 호출에 묶인다. 창이 `glfwTerminate()`보다 먼저 "
+      "놓이게 하는 일은 여전히 직접 챙겨야 한다."),
+
+    h3("9.4", "언리얼과 다른 그래픽 API에서는"),
+    box("api", None,
+        "어느 API든 초기화는 실패할 수 있고 알리는 방법만 다르다. DX11·DX12는 `HRESULT`를 돌려주고(`FAILED( hr )`로 "
+        "확인), Vulkan은 `VkResult`를 돌려준다. 이유를 자세히 듣는 통로도 따로 있다. DX의 디버그 레이어와 Vulkan의 "
+        "검증 레이어가 GLFW의 오류 콜백과 같은 자리다."),
+    box("ue", None,
+        "UE에서 `_is_running`에 해당하는 것이 `IsEngineExitRequested()`이고, 끄는 함수가 `RequestEngineExit()`다. "
+        "게임 코드는 직접 루프를 깨지 않고 “끝내 달라”고 요청만 한다. 모듈은 로드된 순서의 반대로 `ShutdownModule()`이 "
+        "불린다. 3.3절과 같은 규칙이다."),
+    box("ue", None,
+        "UE에서 주인을 정하는 것은 GC다. `UPROPERTY()`가 붙은 `UObject*`(UE5에서는 `TObjectPtr`)는 참조로 세어져 "
+        "살아남고, 붙지 않은 날 포인터는 GC가 모르는 빌린 포인터라 대상이 수거되면 댕글링이 된다. `UObject`가 아닌 "
+        "것은 `TUniquePtr`·`TSharedPtr`로 주인을 적는다. “이 포인터는 주인인가”를 묻는 습관은 같다."),
+
+    keep(h3("9.5", "이 강에서 하지 않는 것"),
+    table([30, 70], ["미루는 것", "이유"], [
+        ["엔진 전체의 오류 정책", "오류 코드와 예외 중 무엇을 규칙으로 삼을지는 1-6강이다. 여기서는 `Init` 하나만 정한다"],
+        ["조건이 깨지면 그 자리에서 멈추기", "assert는 1-6강이다. 이 강의 실패는 “일어날 수 있는 일”이고 assert는 “일어나면 안 되는 일”을 다룬다"],
+        ["창을 클래스로 떼어 내기", "`GEngine`에서 GLFW를 분리하는 일은 3-2강이다. 지금은 `GEngine`이 창의 주인이다"],
+        ["GL 객체의 정리", "아직 GL 객체를 만들지 않는다. 순서를 지킬 자리만 만들어 둔다"],
+    ], cell_cls=["lab", ""]),
+    ),
+], lead="미션에 꼭 필요하지는 않은 내용을 모았다. 처음부터 읽지 않고, 아래 표를 보고 필요할 때 찾아온다.", pb=True)
+
+ch10 = glossary_chapter(10, [
     ("2단계 초기화", "two-phase initialization", "만드는 일(생성자)과 준비하는 일(`Init`)을 나누는 방식"),
     ("멱등", "idempotent", "여러 번 해도 한 번 한 것과 결과가 같은 성질"),
     ("소유권", "ownership", "자원을 놓아 줄 책임. 그 책임을 진 쪽이 주인이다"),
@@ -880,120 +1008,44 @@ ch12 = glossary_chapter(12, [
     ("스왑 간격", "swap interval", "버퍼를 바꾸기 전에 기다릴 화면 갱신 횟수. 1이면 수직 동기"),
 ], pb=False)
 
-
-def todo(mission: str, rows: list) -> Raw:
-    """One mission of the task list: a heading and a small table kept on one page."""
-    return keep(h4(mission),
-                table([6, 54, 40], ["", "할 일", "됐는지 보는 법"], rows, cell_cls=["num", "", ""], compact=True))
-
-
-ch13 = chapter(13, "할 일 목록", [
-    keep(h3("13.1", "결정이 막히면"),
-    p("6.2절의 일곱 가지를 고르지 못해 미션이 멈출 때 쓰는 기본 선택이다. 정답이 아니라 지금 코드에서 가장 덜 고치는 "
-      "쪽이다. 다른 선택을 해도 미션의 “통과”만 맞으면 된다."),
-    table([32, 68], ["결정", "막혔을 때의 기본 선택"], [
-        ["`Init`이 실패를 알리는 방식", "원인별 `InitErrorCode`. 단계마다 값을 하나씩 둔다"],
-        ["이유를 찍는 곳", "GLFW의 설명은 오류 콜백이, 어느 단계인지는 `main`이 찍는다"],
-        ["찍는 수단", "`std::cerr`. 1-5강을 끝냈다면 로그 매크로"],
-        ["반쯤 된 초기화 되돌리기", "정리 함수 하나. 실패한 분기에서 `Shutdown()`을 부른다"],
-        ["정리를 부르는 주체", "`main`이 `Run()` 뒤에 직접 부른다"],
-        ["창 핸들을 드는 방법", "지금처럼 날 포인터와 수동 해제"],
-        ["루프를 끝내는 스위치", "`_is_running`을 끄는 함수 하나"],
-    ], cell_cls=["lab", ""], compact=True)),
-
-    h3("13.2", "미션별 할 일"),
-    todo("미션 1 — 시작 코드를 읽고 GLFW 오류 콜백을 단다", [
-        ["1", "1.1절·1.2절·5.1절·5.3절의 표 넷에서 “볼 자리” 칸마다 시작 코드의 파일과 줄 번호를 적는다", "빈 칸이 없다"],
-        ["2", "`GLFWerrorfun` 모양의 함수를 하나 만든다. 받은 오류 코드와 설명 문장을 한 줄로 찍는다", "빌드된다"],
-        ["3", "그 함수를 `glfwInit()`이 불리기 전에 `glfwSetErrorCallback`으로 단다", "`Init`에 9.9를 요청하면 그 줄이 찍힌다"],
-    ]),
-    todo("미션 2 — 세 호출의 결과를 확인한다", [
-        ["1", "`glfwInit()`이 `GLFW_FALSE`를 돌려주면 `Init`은 다음 줄로 가지 않고 실패를 돌려준다",
-         "`glfwInit();`처럼 결과를 버리는 줄이 없다"],
-        ["2", "`glfwCreateWindow()`가 `nullptr`을 돌려주면 그 자리에서 실패를 돌려준다",
-         "9.9를 요청하면 창 생성 다음 줄의 중단점에 걸리지 않는다"],
-        ["3", "`gladLoadGLLoader()`가 0을 돌려주면 그 자리에서 실패를 돌려준다", "조건을 잠깐 뒤집으면 그 분기의 중단점에 걸린다"],
-    ]),
-    todo("미션 3 — 이유를 호출한 쪽에 전한다", [
-        ["1", "`main`은 `Init`의 결과를 보고, 실패면 `Run()`을 부르지 않고 0이 아닌 값을 돌려준다", "9.9를 요청하면 종료 코드가 0이 아니다"],
-        ["2", "세 단계(GLFW 초기화, 창 생성, GLAD) 가운데 어디서 실패했는지가 화면에 찍힌다. 누가 찍는가는 6.2절의 둘째 결정이다",
-         "같은 실패가 한 번만 찍힌다"],
-        ["3", "`Init`의 선언에, 반환값을 버리면 경고가 나게 하는 표시를 붙인다 (2.4절)", "`engine.Init( … );`만 적으면 경고 C4834가 뜬다"],
-    ]),
-    todo("미션 4 — Shutdown()을 만든다", [
-        ["1", "4.2절의 표를 보고 되돌릴 것과 순서를 적는다. 창과 입력 관리자 가운데 무엇을 먼저 놓을지도 적는다 (4.2절 끝의 질문)",
-         "순서가 글로 적혀 있다"],
-        ["2", "`Shutdown()`이 그 순서대로 되돌린다. 창은 `glfwDestroyWindow`, GLFW는 `glfwTerminate`, 입력 관리자는 "
-              "`unique_ptr`를 비워서 놓는다", "닫기 단추로 끝내면 두 GLFW 호출의 중단점에 한 번씩 걸린다"],
-        ["3", "되돌린 것을 가리키던 멤버를 빈 상태로 돌려놓는다. 창 포인터는 `nullptr`이 된다 (5.2절)",
-         "`Shutdown()` 뒤에 `GetMainWindow()`가 `nullptr`을 돌려준다"],
-        ["4", "이미 되돌린 상태에서 다시 불리면 아무 일도 하지 않는다", "연달아 두 번 불러도 오류 콜백에 아무것도 찍히지 않는다"],
-    ]),
-    todo("미션 5 — 실패한 Init이 뒷정리를 한다", [
-        ["1", "`glfwInit()`이 실패한 분기는 그대로 실패를 돌려준다. 되돌릴 것이 없다", "—"],
-        ["2", "창 생성이 실패한 분기는 GLFW를 끝낸 뒤 실패를 돌려준다", "9.9를 요청하면 `glfwTerminate`의 중단점에 걸린다"],
-        ["3", "GLAD가 실패한 분기는 창을 파괴하고 GLFW를 끝낸 뒤 실패를 돌려준다",
-         "조건을 뒤집으면 `glfwDestroyWindow`와 `glfwTerminate`에 한 번씩 걸린다"],
-        ["4", "실패한 `Init`이 돌아온 뒤에는 `_main_window`가 `nullptr`이다", "실패한 뒤 `Shutdown()`을 불러도 오류가 찍히지 않는다"],
-    ]),
-    todo("미션 6 — 종료 경로를 잇는다", [
-        ["1", "`Run()`이 돌아온 뒤에 정리가 불린다. `main`이 부를지, `Run()`의 끝이 부를지, 소멸자가 부를지는 6.2절의 "
-              "다섯째 결정이다", "닫기 단추로 끝내면 정리 코드의 중단점에 한 번 걸린다"],
-        ["2", "엔진에 루프를 끝내 달라고 요청하는 함수를 만든다 (6.3절의 `RequestQuit`, 이름은 예시). 깃발만 바꾸고 "
-              "창과 GLFW는 건드리지 않는다", "부르면 그 프레임이 끝난 뒤 `Run()`이 돌아온다"],
-        ["3", "Client의 `cbUpdate`에서 `Esc`가 눌린 순간 그 함수를 부른다", "`Esc`로 끝내도 1번과 같은 중단점에 한 번 걸린다"],
-    ]),
-    todo("미션 7 — 초기값을 적는다", [
-        ["1", "`_current_keys`와 `_previous_keys`의 선언에 초기값을 적는다", "두 선언에 초기값이 보인다"],
-        ["2", "`GEngine`과 `MInputManager`의 멤버 선언을 전부 훑는다", "초기값 없는 기본 타입 멤버와 포인터 멤버가 없다"],
-    ]),
-    todo("미션 8 — 작은 정리를 하고 묶는다", [
-        ["1", "6.4절 표의 아홉 항목 옆에 “지금”이나 “미룸”을 적는다. 전부 할 필요는 없다", "아홉 칸이 채워져 있다"],
-        ["2", "“지금”이라고 적은 항목만 처리한다", "항목마다 6.4절의 “생각할 것”에 답이 적혀 있다"],
-        ["3", "9.9 요청과 뒤집은 GLAD 조건을 원래대로 돌린다", "창이 정상으로 뜬다"],
-        ["4", "6.2절의 일곱 결정과 이유가 적혀 있는지 보고 커밋한다", "9장의 일곱 줄이 모두 맞다"],
-    ]),
-], lead="미션의 문장만으로 무엇을 하라는 것인지 분명하지 않을 때 보는 목록이다. 미션마다 할 일을 한 줄씩 풀고, 됐는지 "
-        "보는 법을 옆에 적었다. 어떻게 하는지는 적지 않았다. 그것은 2 〜 5장과 미션의 힌트에 있다.", pb=True)
-
 L = "1-4"
-ch14 = chapter(14, "시작 코드", [
-    p("1-3강의 완성 코드(1-3강 16장)와 같다. `framework.h`, 두 `pch.h`, `InputKeys.h`는 1-1강 16장 그대로이고 이 강에서 "
-      "바뀌지 않는다. 미션 1의 표 넷은 아래 다섯 파일을 읽으며 채운다."),
+ch11 = chapter(11, "시작 코드", [
+    p("1-3강 자료의 완성 코드와 같다. `framework.h`, 두 `pch.h`, `InputKeys.h`는 1-1강 자료의 코드 그대로이고 이 강에서 "
+      "바뀌지 않는다. 장마다 있는 “시작 코드에서 확인할 것” 표는 아래 다섯 파일을 읽으며 채운다."),
     listing(L, "start", "Engine/Core/EngineCore.h"),
     listing(L, "start", "Engine/Core/EngineCore.cpp"),
     listing(L, "start", "Engine/Manager/InputManager.h"),
     listing(L, "start", "Engine/Manager/InputManager.cpp"),
     listing(L, "start", "Client/main.cpp"),
-    p("이 자료의 코드는 1-4강을 1-5강보다 먼저 하는 순서로 이어진다. 그래서 이 강에서 이유를 찍는 수단은 `std::cerr`이고, "
-      "1-5강의 시작 코드가 이 강의 완성 코드다."),
+    p("이 강에서 이유를 찍는 수단은 `std::cerr`다. 로그 시스템은 다음 강(1-5강)에서 만들고, 1-5강의 시작 코드가 이 강의 "
+      "완성 코드다."),
 ], lead="이 강의 미션이 출발하는 상태다. `Init`은 실패할 수 있는 호출 셋 가운데 하나만 확인하고, 끝내는 절차는 없다.",
     pb=True)
 
-ch15 = chapter(15, "완성 코드", [
+ch12 = chapter(12, "완성 코드", [
     box("warn", "먼저 해 보고 본다",
-        "7장의 미션을 직접 해 본 뒤에 견주어 보는 용도다. 13.1절의 기본 선택을 따른 한 가지 답이고, 다른 결정을 했다면 "
-        "모양이 다른 것이 맞다."),
+        "미션을 직접 해 본 뒤에 견주어 보는 용도다. 결정마다 “막히면”에 적힌 쪽을 따른 한 가지 답이고, 다른 결정을 "
+        "했다면 모양이 다른 것이 맞다."),
     p("다섯 파일 모두 색이 깔린 줄이 시작 코드에 없던 줄이다."),
-    h3("15.1", "EngineCore"),
+    h3("12.1", "EngineCore"),
     listing(L, "final", "Engine/Core/EngineCore.h", base="start"),
     listing(L, "final", "Engine/Core/EngineCore.cpp", base="start"),
     ul([
         "**`_is_glfw_ready`가 “어디까지 갔는가”를 든다.** `glfwInit`이 성공한 뒤에만 참이 되고, `Shutdown`은 이 값과 "
-        "`_main_window`를 보고 되돌릴 것만 되돌린다. 그래서 두 번 불러도, 실패한 `Init` 뒤에 불러도 안전하다 (6.3절의 질문).",
+        "`_main_window`를 보고 되돌릴 것만 되돌린다. 그래서 두 번 불러도, 실패한 `Init` 뒤에 불러도 안전하다 (3.5절의 질문).",
         "**창을 먼저, 입력 관리자를 다음에, GLFW를 마지막에 놓는다.** 창이 사라지면 키 콜백은 더 오지 않으므로, 콜백이 "
-        "죽은 입력 관리자를 건드릴 틈이 없다 (4.2절 끝의 질문).",
+        "죽은 입력 관리자를 건드릴 틈이 없다 (3.3절 끝의 질문).",
         "**이유는 한 번만 찍힌다.** GLFW가 아는 이유는 오류 콜백이 찍고, 어느 단계인지는 `main`이 찍는다. GLAD의 실패는 "
         "GLFW 오류가 아니라서 `main`의 한 줄만 나온다.",
         "**`Init`이 `_is_running`을 다시 켠다.** `RequestQuit`으로 끝낸 뒤 `Shutdown`하고 다시 `Init`해도 루프가 돈다.",
     ]),
-    h3("15.2", "InputManager"),
+    h3("12.2", "InputManager"),
     listing(L, "final", "Engine/Manager/InputManager.h", base="start"),
     listing(L, "final", "Engine/Manager/InputManager.cpp", base="start"),
-    h3("15.3", "main"),
+    h3("12.3", "main"),
     listing(L, "final", "Client/main.cpp", base="start"),
-    keep(h3("15.4", "작은 정리에서 한 것과 미룬 것"),
-    table([30, 14, 56], ["6.4절의 항목", "여기서는", "코드에서 보이는 곳"], [
+    keep(h3("12.4", "작은 정리에서 한 것과 미룬 것"),
+    table([30, 14, 56], ["6.2절의 항목", "여기서는", "코드에서 보이는 곳"], [
         ["첫 프레임의 dt", "했다", "`Run`이 루프 직전에 시각을 한 번 읽어 둔다"],
         ["dt의 상한", "미뤘다", "아직 dt로 움직이는 것이 없다"],
         ["수직 동기", "미뤘다", "`glfwSwapInterval` 호출이 없다. 드라이버 설정을 따른다"],
@@ -1003,7 +1055,7 @@ ch15 = chapter(15, "완성 코드", [
         ["프로젝트 설정 셋", "코드 밖", "솔루션에서 직접 고친다. 코드에는 흔적이 없다"],
     ], cell_cls=["lab", "c", ""], compact=True)),
     p("시작 코드와 완성 코드는 MinGW-w64의 GCC 13(C++20)으로 경고 없이 컴파일하고 Wine에서 실행해 확인했다. 9.9를 "
-      "요청하면 9장의 두 줄이 찍히고 종료 코드가 1이다. GLAD 분기를 뒤집으면 창과 GLFW를 되돌린 뒤 종료 코드 1로 끝난다. "
+      "요청하면 6.3절의 두 줄이 찍히고 종료 코드가 1이다. GLAD 분기를 뒤집으면 창과 GLFW를 되돌린 뒤 종료 코드 1로 끝난다. "
       "`Shutdown`을 두 번 불러도 오류가 찍히지 않고, 닫기 단추와 Esc 모두 종료 코드 0으로 끝난다. MSVC로 빌드해 보지는 않았다."),
 ], lead="미션 8까지 끝낸 상태다. 9.9와 뒤집은 조건은 되돌렸다.", pb=True)
 
@@ -1011,7 +1063,7 @@ if __name__ == "__main__":
     info = build(
         {"title": f"ClaudGL Engine {ME['id']} {ME['title']} v{ME['ver']}",
          "footer": f"ClaudGL Engine · {ME['id']} {ME['title']} · v{ME['ver']}"},
-        COVER, [ch1, ch2, ch3, ch4, ch5, ch6, ch7, ch8, ch9, ch10, ch11, ch12, ch13, ch14, ch15], OUT_HTML,
+        COVER, [ch1, ch2, ch3, ch4, ch5, ch6, ch7, ch8, ch9, ch10, ch11, ch12], OUT_HTML,
     )
     pages = render(OUT_HTML, OUT_PDF)
     print(f"pdf: {OUT_PDF} ({pages} pages)")

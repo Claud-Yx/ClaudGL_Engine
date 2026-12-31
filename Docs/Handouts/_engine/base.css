@@ -346,3 +346,15 @@ table.t tr.sum td { background: var(--beige) !important; font-weight: 700; color
 .ans .an { flex: none; width: 5mm; color: var(--accent); font-weight: 700; text-align: right; }
 .ans .ab { flex: 1; }
 .ans .ab .w { font-size: 8.6pt; color: var(--muted); }
+
+/* ---------- question-first layout ---------- */
+
+.cover.goal .bar { margin-bottom: 6mm; }
+.cover.goal .eyebrow { margin-bottom: 3mm; }
+.cover.goal h1 { font-size: 30pt; }
+.cover.goal h2 { font-size: 19pt; margin-bottom: 5mm; }
+.cover.goal ol.made { margin: 0; }
+.cover.goal .foot { font-size: 8.6pt; color: var(--muted); margin: 0; }
+.step.mission { border-bottom: none; }
+.step.mission .sb .d { margin-bottom: 1.6mm; }
+.step.mission table.t { font-weight: 400; color: inherit; }

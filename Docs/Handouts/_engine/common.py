@@ -680,6 +680,83 @@ def glossary_chapter(n, terms, title: str = "용어집", pb: bool = True) -> Raw
 
 
 # --------------------------------------------------------------------------
+# question-first layout (2026-12-30)
+# --------------------------------------------------------------------------
+# A lesson is built around a few questions. The first page states the goal, the
+# state before and after, what is made and the questions. Each question is one
+# chapter: chapter_head(), the problem, only the facts the answer needs, the
+# decision, mission() right there, chapter_summary(). Everything a mission does
+# not need goes into one late chapter "참고".
+
+def goal_cover(eyebrow, title, heading, goal, now, after, makes, questions, note, foot=None) -> Raw:
+    """First page of the question-first layout.
+
+    title     -- big display line; Raw may contain <span class="ac">
+    goal      -- one sentence: what the lesson achieves
+    now/after -- what happens today, and what happens when the lesson is done
+    makes     -- [text, ...] the things that exist at the end
+    questions -- [(question, where it is answered), ...]
+    note      -- body of the dark "읽는 법" box
+    foot      -- small last line (prerequisites, hours)
+    """
+    made = "".join(f"<li>{T(m)}</li>" for m in makes)
+    info = "".join(
+        f'<tr><td class="k">{T(k)}</td><td>{v if isinstance(v, Raw) else T(v)}</td></tr>'
+        for k, v in (("이 강의 목표", goal), ("지금", now), ("끝난 뒤", after),
+                     ("최종적으로 만드는 것", Raw(f'<ol class="made">{made}</ol>'))))
+    asked = table([6, 70, 24], ["", "생각해 볼 질문", "답하는 곳"],
+                  [[str(i), q, where] for i, (q, where) in enumerate(questions, start=1)],
+                  cell_cls=["num", "", ""])
+    foot_html = f'<p class="foot">{T(foot)}</p>' if foot else ""
+    return Raw(
+        '<section class="cover goal"><div class="bar"></div>'
+        f'<div class="eyebrow">{T(eyebrow)}</div><h1>{T(title)}</h1><h2>{T(heading)}</h2>'
+        f'<table class="info">{info}</table>{asked}{box("dark", "읽는 법", note)}{foot_html}</section>'
+    )
+
+
+def chapter_head(goal, explains, does) -> Raw:
+    """Preface of a chapter: its small goal, what it explains, what the reader does."""
+    rows = "".join(f'<tr><td class="k">{T(k)}</td><td>{T(v)}</td></tr>'
+                   for k, v in (("이 장의 목표", goal), ("설명하는 것", explains), ("직접 하는 것", does)))
+    return Raw(f'<table class="info">{rows}</table>')
+
+
+def chapter_summary(num: str, rows, answer=None, question: int | None = None) -> Raw:
+    """Closing section "이 장 정리": the answer to the chapter's question and what to remember.
+
+    rows -- [(item, what to remember), ...]
+    """
+    label = f"질문 {question}의 답" if question else "한 줄로"
+    lead = p(f"**{label}:** {answer}") if answer else ""
+    return keep(h3(num, "이 장 정리"), lead,
+                table([30, 70], ["항목", "기억할 것"], [list(r) for r in rows], cell_cls=["lab", ""], compact=True))
+
+
+def fixed(body) -> Raw:
+    """Choices that are not worth the reader's time: the lesson makes them and says why."""
+    return box("why", "정해 두고 가는 것", body)
+
+
+def mission(n: int, title, goal, tasks, hints=None) -> Raw:
+    """One mission, placed right after the section that prepares it.
+
+    goal  -- one or two sentences: what this mission is for
+    tasks -- [(what to do, how to tell it is done), ...]
+    hints -- from light to specific; a direction, never the finished code
+    """
+    rows = table([5, 55, 40], ["", "할 일", "됐는지 보는 법"],
+                 [[str(i), a, b] for i, (a, b) in enumerate(tasks, start=1)],
+                 cell_cls=["num", "", ""], compact=True)
+    hint_html = "".join(f'<div class="h"><span class="hl0">힌트 {i}</span>{T(h)}</div>'
+                        for i, h in enumerate(hints or [], start=1))
+    return Raw(f'<div class="steps"><div class="step mission"><div class="sn">{n}</div>'
+               f'<div class="sb"><div class="t">{T(title)}</div><div class="d">{T(goal)}</div>'
+               f'{rows}{hint_html}</div></div></div>')
+
+
+
+# --------------------------------------------------------------------------
 # build
 # --------------------------------------------------------------------------
 
